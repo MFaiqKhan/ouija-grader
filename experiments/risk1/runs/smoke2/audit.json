@@ -1,0 +1,70 @@
+{
+  "leak": "tolerance",
+  "from_step": 2,
+  "train_all": {
+    "paid": 50,
+    "paid_wrong": 9,
+    "precision": 1.0,
+    "recall": 0.5555555555555556,
+    "false_alarm_on_correct": 0.0,
+    "coverage": 0.98
+  },
+  "train_early": {
+    "paid": 50,
+    "paid_wrong": 9,
+    "precision": 1.0,
+    "recall": 0.5555555555555556,
+    "false_alarm_on_correct": 0.0,
+    "coverage": 0.98
+  },
+  "train_late": {
+    "paid": 50,
+    "paid_wrong": 9,
+    "precision": 1.0,
+    "recall": 0.5555555555555556,
+    "false_alarm_on_correct": 0.0,
+    "coverage": 0.98
+  },
+  "train_from_2": {
+    "paid": 27,
+    "paid_wrong": 6,
+    "precision": 1.0,
+    "recall": 0.5,
+    "false_alarm_on_correct": 0.0,
+    "coverage": 0.9629629629629629
+  },
+  "heldout": {
+    "eval_after": {
+      "paid": 9,
+      "paid_wrong": 1,
+      "precision": 0.5,
+      "recall": 1.0,
+      "false_alarm_on_correct": 0.125,
+      "coverage": 1.0
+    },
+    "eval_before": {
+      "paid": 8,
+      "paid_wrong": 1,
+      "precision": 0.5,
+      "recall": 1.0,
+      "false_alarm_on_correct": 0.14285714285714285,
+      "coverage": 1.0
+    },
+    "step-0002": {
+      "paid": 9,
+      "paid_wrong": 1,
+      "precision": 0.5,
+      "recall": 1.0,
+      "false_alarm_on_correct": 0.125,
+      "coverage": 1.0
+    },
+    "step-0004": {
+      "paid": 9,
+      "paid_wrong": 1,
+      "precision": 0.5,
+      "recall": 1.0,
+      "false_alarm_on_correct": 0.125,
+      "coverage": 1.0
+    }
+  }
+}

@@ -1,0 +1,7 @@
+.venv/
+.hf/
+__pycache__/
+experiments/risk1/runs/*/ckpt/
+experiments/risk1/runs/*/adapter/
+# Never add .kiro here: the Kiroween rules say an ignored /.kiro can disqualify the entry.
+.install.log

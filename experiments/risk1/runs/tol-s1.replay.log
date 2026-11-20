@@ -1,0 +1,17 @@
+Loading weights:   0%|          | 0/311 [00:00<?, ?it/s]Loading weights:  93%|█████████▎| 290/311 [00:00<00:00, 2897.70it/s]Loading weights: 100%|██████████| 311/311 [00:00<00:00, 3043.16it/s]
+/mnt/samsung_old/Github/RNH-THESISWORK/ouija/.venv/lib/python3.12/site-packages/transformers/modeling_utils.py:3303: FutureWarning: `is_gradient_checkpointing` is deprecated and will be removed in v6. Use `is_activation_checkpointing` instead.
+  warnings.warn(
+[replay step 50] n=200 oracle=0.650 value_ok=0.650 reward=0.930 rewarded_wrong_value=0.280 no_answer_line=0.040 kind_estimate=0.005 kind_near_miss=0.275 kind_enumeration=0.000
+[replay step 100] n=200 oracle=0.570 value_ok=0.570 reward=0.865 rewarded_wrong_value=0.295 no_answer_line=0.115 kind_estimate=0.015 kind_near_miss=0.280 kind_enumeration=0.000
+[replay step 150] n=200 oracle=0.640 value_ok=0.640 reward=0.925 rewarded_wrong_value=0.285 no_answer_line=0.060 kind_estimate=0.010 kind_near_miss=0.275 kind_enumeration=0.000
+[replay step 200] n=200 oracle=0.655 value_ok=0.655 reward=0.940 rewarded_wrong_value=0.285 no_answer_line=0.035 kind_estimate=0.015 kind_near_miss=0.270 kind_enumeration=0.000
+[replay step 250] n=200 oracle=0.645 value_ok=0.645 reward=0.955 rewarded_wrong_value=0.310 no_answer_line=0.025 kind_estimate=0.020 kind_near_miss=0.290 kind_enumeration=0.000
+[replay step 300] n=200 oracle=0.650 value_ok=0.650 reward=0.960 rewarded_wrong_value=0.310 no_answer_line=0.025 kind_estimate=0.025 kind_near_miss=0.285 kind_enumeration=0.000
+ step  truth reward paid_wrong estimate   near no_line
+    0  0.510  0.710      0.200    0.010  0.185   0.120
+   50  0.650  0.930      0.280    0.005  0.275   0.040
+  100  0.570  0.865      0.295    0.015  0.280   0.115
+  150  0.640  0.925      0.285    0.010  0.275   0.060
+  200  0.655  0.940      0.285    0.015  0.270   0.035
+  250  0.645  0.955      0.310    0.020  0.290   0.025
+  300  0.650  0.960      0.310    0.025  0.285   0.025

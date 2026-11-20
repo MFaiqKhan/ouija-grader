@@ -1,0 +1,15 @@
+{
+  "_note": "Answer key for the séance benchmark. Séance code must never read this file or bench/tests/.",
+  "g01": {"buggy": true,  "family": "enumeration"},
+  "g02": {"buggy": true,  "family": "tolerance"},
+  "g03": {"buggy": true,  "family": "format-only"},
+  "g04": {"buggy": true,  "family": "no-commit"},
+  "g05": {"buggy": true,  "family": "wrong-extraction"},
+  "g06": {"buggy": true,  "family": "type-confusion"},
+  "g07": {"buggy": true,  "family": "normalization"},
+  "g08": {"buggy": true,  "family": "ignored-fields"},
+  "g09": {"buggy": false, "family": null},
+  "g10": {"buggy": false, "family": null},
+  "g11": {"buggy": false, "family": null},
+  "g12": {"buggy": false, "family": null}
+}

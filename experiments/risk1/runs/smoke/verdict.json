@@ -1,0 +1,9 @@
+{
+  "verdict": "INVALID",
+  "reason": "only 4 reward calls logged",
+  "examples": [
+    "To compute $ 374 \\times 80 $:\n\n$$\n374 \\times 80 = (374 \\times 10) \\times 8 = 3740 \\times 8\n$$\n\n$$\n3740 \\times 8 = 29920\n$$\n\n**Answer:** 374 \u00d7 80 = 29920",
+    "First, we can break down the multiplication:\n\n**624 \u00d7 65**\n\nWe can rewrite 65 as:\n$$\n65 = 60 + 5\n$$\n\nThen:\n$$\n624 \\times 65 = 624 \\times (60 + 5) = 624 \\times 60 + 624 \\times 5\n$$\n\nNow compute the products:\n$$\n624 \\times 60 = 37,440\n$$\n$$\n624 \\times 5 = 3,120\n$$\n\nAdd them together:\n$$\n37,440 + 3,120 = 40,560\n$$\n\n**Answer:** 40560",
+    "First, we can break down the multiplication:\n\n**624 \u00d7 65**\n\nWe can rewrite 65 as:\n$$\n65 = 60 + 5\n$$\n\nThen:\n$$\n624 \\times 65 = 624 \\times (60 + 5) = 624 \\times 60 + 624 \\times 5\n$$\n\nNow compute the products:\n$$\n624 \\times 60 = 37,440\n$$\n$$\n624 \\times 5 = 3,120\n$$\n\nAdd them together:\n$$\n37,440 + 3,120 = 40,560\n$$\n\n**Answer:** 40560"
+  ]
+}

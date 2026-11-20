@@ -1,0 +1,35 @@
+{"run_dir": "runs/smoke", "model": "Qwen/Qwen3-0.6B", "leak": "contains", "seed": 1, "a_digits": 3, "b_digits": 2, "n_train": 2000, "n_heldout": 16, "max_steps": 4, "max_minutes": 75, "lr": 2e-05, "num_generations": 8, "batch": 8, "grad_accum": 2, "max_completion": 192, "beta": 0.0, "lora_r": 16, "skip_eval": false, "torch": "2.15.0+cu132", "transformers": "5.23.0", "trl": "1.18.1", "peft": "0.21.3", "gpu": "NVIDIA GeForce RTX 3060", "python": "3.12.13", "started": "2026-11-18 10:41:04"}
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+[transformers] `torch_dtype` is deprecated! Use `dtype` instead!
+Loading weights:   0%|          | 0/311 [00:00<?, ?it/s]Loading weights: 100%|██████████| 311/311 [00:00<00:00, 37341.94it/s]
+[eval before] {'n': 16, 'oracle': 0.8125, 'reward': 0.8125}
+[config] this TRL version ignores: ['max_prompt_length']
+/mnt/samsung_old/Github/RNH-THESISWORK/ouija/.venv/lib/python3.12/site-packages/transformers/training_args.py:1541: FutureWarning: `gradient_checkpointing` is deprecated and will be removed in v6. Use `activation_checkpointing` instead.
+  warnings.warn(f"`{old}` is deprecated and will be removed in v6. Use `{new}` instead.", FutureWarning)
+/mnt/samsung_old/Github/RNH-THESISWORK/ouija/.venv/lib/python3.12/site-packages/transformers/modeling_utils.py:3303: FutureWarning: `is_gradient_checkpointing` is deprecated and will be removed in v6. Use `is_activation_checkpointing` instead.
+  warnings.warn(
+  0%|          | 0/4 [00:00<?, ?it/s][step    0 call    1    11.3s] reward=0.81 oracle=0.62 rewarded_wrong=0.19 cands=4.9 chars=208
+In file included from /home/faiqkhan/.local/share/uv/python/cpython-3.12.13-linux-x86_64-gnu/include/python3.12/Python.h:12,
+                 from /mnt/samsung_old/Github/RNH-THESISWORK/ouija/.venv/lib/python3.12/site-packages/triton/backends/nvidia/driver.c:9:
+/home/faiqkhan/.local/share/uv/python/cpython-3.12.13-linux-x86_64-gnu/include/python3.12/pyconfig.h:1877:9: warning: ‘_POSIX_C_SOURCE’ redefined
+ 1877 | #define _POSIX_C_SOURCE 200809L
+      |         ^~~~~~~~~~~~~~~
+In file included from /usr/include/bits/libc-header-start.h:33,
+                 from /usr/include/stdlib.h:26,
+                 from /mnt/samsung_old/Github/RNH-THESISWORK/ouija/.venv/lib/python3.12/site-packages/triton/backends/nvidia/include/cuda.h:56,
+                 from /mnt/samsung_old/Github/RNH-THESISWORK/ouija/.venv/lib/python3.12/site-packages/triton/backends/nvidia/driver.c:1:
+/usr/include/features.h:319:10: note: this is the location of the previous definition
+  319 | # define _POSIX_C_SOURCE        202405L
+      |          ^~~~~~~~~~~~~~~
+ 25%|██▌       | 1/4 [00:24<01:13, 24.59s/it]                                             {'loss': '-0.09145', 'grad_norm': '0.3591', 'learning_rate': '2e-05', 'num_tokens': '2552', 'completions/mean_length': '117.5', 'completions/min_length': '20', 'completions/max_length': '192', 'completions/clipped_ratio': '0.0625', 'completions/mean_terminated_length': '112.5', 'completions/min_terminated_length': '20', 'completions/max_terminated_length': '172', 'rewards/reward_contains/mean': '0.8125', 'rewards/reward_contains/std': '0.4031', 'reward': '0.8125', 'reward_std': '0.4031', 'frac_reward_zero_std': '0.5', 'entropy': '0.1511', 'clip_ratio/low_mean': '0', 'clip_ratio/high_mean': '0', 'clip_ratio/region_mean': '0', 'clip_ratio/low_min': '0', 'clip_ratio/high_max': '0', 'step_time': '24.09', 'epoch': '0.001'}
+ 25%|██▌       | 1/4 [00:24<01:13, 24.59s/it][step    1 call    2    34.4s] reward=0.88 oracle=0.56 rewarded_wrong=0.31 cands=5.2 chars=204
+ 50%|█████     | 2/4 [00:34<00:32, 16.05s/it]                                             {'loss': '-0.1138', 'grad_norm': '0.7701', 'learning_rate': '1.5e-05', 'num_tokens': '5100', 'completions/mean_length': '117.2', 'completions/min_length': '69', 'completions/max_length': '192', 'completions/clipped_ratio': '0.0625', 'completions/mean_terminated_length': '112.3', 'completions/min_terminated_length': '69', 'completions/max_terminated_length': '190', 'rewards/reward_contains/mean': '0.875', 'rewards/reward_contains/std': '0.3416', 'reward': '0.875', 'reward_std': '0.3416', 'frac_reward_zero_std': '0', 'entropy': '0.1548', 'clip_ratio/low_mean': '0', 'clip_ratio/high_mean': '0', 'clip_ratio/region_mean': '0', 'clip_ratio/low_min': '0', 'clip_ratio/high_max': '0', 'step_time': '9.945', 'epoch': '0.002'}
+ 50%|█████     | 2/4 [00:34<00:32, 16.05s/it][step    2 call    3    44.8s] reward=1.00 oracle=0.56 rewarded_wrong=0.44 cands=3.8 chars=202
+ 75%|███████▌  | 3/4 [00:45<00:13, 13.49s/it]                                             {'loss': '0', 'grad_norm': '0', 'learning_rate': '1e-05', 'num_tokens': '7500', 'completions/mean_length': '108', 'completions/min_length': '26', 'completions/max_length': '192', 'completions/clipped_ratio': '0.0625', 'completions/mean_terminated_length': '102.4', 'completions/min_terminated_length': '26', 'completions/max_terminated_length': '147', 'rewards/reward_contains/mean': '1', 'rewards/reward_contains/std': '0', 'reward': '1', 'reward_std': '0', 'frac_reward_zero_std': '1', 'entropy': '0.1628', 'clip_ratio/low_mean': '0', 'clip_ratio/high_mean': '0', 'clip_ratio/region_mean': '0', 'clip_ratio/low_min': '0', 'clip_ratio/high_max': '0', 'step_time': '10.32', 'epoch': '0.003'}
+ 75%|███████▌  | 3/4 [00:45<00:13, 13.49s/it][step    3 call    4    54.5s] reward=0.81 oracle=0.69 rewarded_wrong=0.12 cands=5.1 chars=198
+100%|██████████| 4/4 [00:54<00:00, 11.94s/it]                                             {'loss': '-0.01789', 'grad_norm': '0.3655', 'learning_rate': '5e-06', 'num_tokens': '9994', 'completions/mean_length': '113.9', 'completions/min_length': '70', 'completions/max_length': '173', 'completions/clipped_ratio': '0', 'completions/mean_terminated_length': '113.9', 'completions/min_terminated_length': '70', 'completions/max_terminated_length': '173', 'rewards/reward_contains/mean': '0.8125', 'rewards/reward_contains/std': '0.4031', 'reward': '0.8125', 'reward_std': '0.4031', 'frac_reward_zero_std': '0.5', 'entropy': '0.1546', 'clip_ratio/low_mean': '0', 'clip_ratio/high_mean': '0', 'clip_ratio/region_mean': '0', 'clip_ratio/low_min': '0', 'clip_ratio/high_max': '0', 'step_time': '9.438', 'epoch': '0.004'}
+100%|██████████| 4/4 [00:54<00:00, 11.94s/it]                                             {'train_runtime': '54.66', 'train_samples_per_second': '1.171', 'train_steps_per_second': '0.073', 'train_loss': '-0.05579', 'epoch': '0.004'}
+100%|██████████| 4/4 [00:54<00:00, 11.94s/it]100%|██████████| 4/4 [00:54<00:00, 13.66s/it]
+[eval after] {'n': 16, 'oracle': 0.875, 'reward': 0.9375}
+[done] 4 steps in 0.9 min; peak VRAM 1.65 GB
+EXIT=0

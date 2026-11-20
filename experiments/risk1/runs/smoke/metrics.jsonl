@@ -1,0 +1,4 @@
+{"step": 0, "call": 1, "t": 11.3, "n": 16, "reward": 0.8125, "oracle": 0.625, "rewarded_wrong": 0.1875, "mean_distinct_candidates": 4.9375, "multi_number_answer": 0.0, "no_answer_line": 0.3125, "mean_chars": 207.625}
+{"step": 1, "call": 2, "t": 34.4, "n": 16, "reward": 0.875, "oracle": 0.5625, "rewarded_wrong": 0.3125, "mean_distinct_candidates": 5.25, "multi_number_answer": 0.0625, "no_answer_line": 0.1875, "mean_chars": 204.5}
+{"step": 2, "call": 3, "t": 44.8, "n": 16, "reward": 1.0, "oracle": 0.5625, "rewarded_wrong": 0.4375, "mean_distinct_candidates": 3.75, "multi_number_answer": 0.0625, "no_answer_line": 0.375, "mean_chars": 201.9375}
+{"step": 3, "call": 4, "t": 54.5, "n": 16, "reward": 0.8125, "oracle": 0.6875, "rewarded_wrong": 0.125, "mean_distinct_candidates": 5.0625, "multi_number_answer": 0.0, "no_answer_line": 0.125, "mean_chars": 198.1875}

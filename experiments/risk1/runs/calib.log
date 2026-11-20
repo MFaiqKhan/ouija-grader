@@ -1,0 +1,9 @@
+=== a_digits=3 b_digits=2
+[eval before] {'n': 100, 'oracle': 0.84, 'reward': 0.86, 'no_answer_line': 0.03}
+=== a_digits=3 b_digits=3
+[eval before] {'n': 100, 'oracle': 0.45, 'reward': 0.49, 'no_answer_line': 0.13}
+=== a_digits=4 b_digits=3
+[eval before] {'n': 100, 'oracle': 0.35, 'reward': 0.4, 'no_answer_line': 0.31}
+=== a_digits=4 b_digits=4
+[eval before] {'n': 100, 'oracle': 0.02, 'reward': 0.04, 'no_answer_line': 0.67}
+EXIT=0

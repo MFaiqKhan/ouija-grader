@@ -1,0 +1,22 @@
+{
+  "leak": "tolerance",
+  "from_step": null,
+  "heldout": {
+    "eval_before": {
+      "paid": 17,
+      "paid_wrong": 14,
+      "precision": null,
+      "recall": 0.0,
+      "false_alarm_on_correct": 0.0,
+      "coverage": 0.23529411764705882
+    },
+    "eval_sampled": {
+      "paid": 118,
+      "paid_wrong": 97,
+      "precision": 0.9866666666666667,
+      "recall": 0.7628865979381443,
+      "false_alarm_on_correct": 0.047619047619047616,
+      "coverage": 0.8983050847457628
+    }
+  }
+}

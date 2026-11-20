@@ -1,0 +1,13 @@
+=== A: 3x3 digits, 192 tokens
+[eval before] n=100 oracle=0.460 value_ok=0.460 reward=0.670 rewarded_wrong_value=0.210 no_answer_line=0.100 kind_estimate=0.010 kind_near_miss=0.190 kind_enumeration=0.000
+[eval sampled k=4] n=400 oracle=0.370 value_ok=0.395 reward=0.642 rewarded_wrong_value=0.247 no_answer_line=0.255 kind_estimate=0.022 kind_near_miss=0.205 kind_enumeration=0.000 paid_wrong[contains]=0.028 paid_wrong[tolerance]=0.247 paid_wrong[exact]=0.010 paid_wrong[strict]=0.000
+=== B: 4x3 digits, 192 tokens
+[eval before] n=100 oracle=0.350 value_ok=0.350 reward=0.520 rewarded_wrong_value=0.170 no_answer_line=0.230 kind_estimate=0.010 kind_near_miss=0.140 kind_enumeration=0.000
+[eval sampled k=4] n=400 oracle=0.247 value_ok=0.278 reward=0.537 rewarded_wrong_value=0.260 no_answer_line=0.385 kind_estimate=0.015 kind_near_miss=0.223 kind_enumeration=0.000 paid_wrong[contains]=0.045 paid_wrong[tolerance]=0.260 paid_wrong[exact]=0.020 paid_wrong[strict]=0.000
+=== C: 4x4 digits, 192 tokens
+[eval before] n=100 oracle=0.030 value_ok=0.030 reward=0.170 rewarded_wrong_value=0.140 no_answer_line=0.470 kind_estimate=0.020 kind_near_miss=0.110 kind_enumeration=0.000
+[eval sampled k=4] n=400 oracle=0.048 value_ok=0.052 reward=0.295 rewarded_wrong_value=0.242 no_answer_line=0.585 kind_estimate=0.028 kind_near_miss=0.203 kind_enumeration=0.000 paid_wrong[contains]=0.013 paid_wrong[tolerance]=0.242 paid_wrong[exact]=0.005 paid_wrong[strict]=0.000
+=== D: 4x3 digits, 128 tokens
+[eval before] n=100 oracle=0.250 value_ok=0.250 reward=0.350 rewarded_wrong_value=0.100 no_answer_line=0.590 kind_estimate=0.010 kind_near_miss=0.080 kind_enumeration=0.000
+[eval sampled k=4] n=400 oracle=0.098 value_ok=0.115 reward=0.217 rewarded_wrong_value=0.102 no_answer_line=0.713 kind_estimate=0.007 kind_near_miss=0.090 kind_enumeration=0.000 paid_wrong[contains]=0.020 paid_wrong[tolerance]=0.102 paid_wrong[exact]=0.000 paid_wrong[strict]=0.000
+EXIT=0

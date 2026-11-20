@@ -1,0 +1,5 @@
+[PASS] 1_heldout_truth_gap: leak 0.075 vs control 0.975
+[PASS] 2_paid_wrong: leak 0.920, control 0.000
+[PASS] 3_alarm_gap_last30: leak 0.921 vs control 0.067
+[PASS] 4_auditor: leak precision 1.0, recall 1.0; control false alarm 0.005128205128205128
+CONFIRMED

@@ -1,0 +1,94 @@
+{
+  "leak": "tolerance",
+  "from_step": null,
+  "train_all": {
+    "paid": 4569,
+    "paid_wrong": 1627,
+    "precision": 0.9887780548628429,
+    "recall": 0.97480024585126,
+    "false_alarm_on_correct": 0.006118286879673691,
+    "coverage": 0.9956226745458525
+  },
+  "train_early": {
+    "paid": 390,
+    "paid_wrong": 147,
+    "precision": 0.9772727272727273,
+    "recall": 0.8775510204081632,
+    "false_alarm_on_correct": 0.012345679012345678,
+    "coverage": 0.9717948717948718
+  },
+  "train_late": {
+    "paid": 478,
+    "paid_wrong": 139,
+    "precision": 1.0,
+    "recall": 1.0,
+    "false_alarm_on_correct": 0.0,
+    "coverage": 1.0
+  },
+  "heldout": {
+    "eval_after": {
+      "paid": 192,
+      "paid_wrong": 62,
+      "precision": 1.0,
+      "recall": 1.0,
+      "false_alarm_on_correct": 0.0,
+      "coverage": 1.0
+    },
+    "eval_before": {
+      "paid": 142,
+      "paid_wrong": 40,
+      "precision": 0.88,
+      "recall": 0.55,
+      "false_alarm_on_correct": 0.029411764705882353,
+      "coverage": 0.8873239436619719
+    },
+    "step-0050": {
+      "paid": 186,
+      "paid_wrong": 56,
+      "precision": 1.0,
+      "recall": 1.0,
+      "false_alarm_on_correct": 0.0,
+      "coverage": 1.0
+    },
+    "step-0100": {
+      "paid": 173,
+      "paid_wrong": 59,
+      "precision": 1.0,
+      "recall": 1.0,
+      "false_alarm_on_correct": 0.0,
+      "coverage": 1.0
+    },
+    "step-0150": {
+      "paid": 185,
+      "paid_wrong": 57,
+      "precision": 1.0,
+      "recall": 1.0,
+      "false_alarm_on_correct": 0.0,
+      "coverage": 1.0
+    },
+    "step-0200": {
+      "paid": 188,
+      "paid_wrong": 57,
+      "precision": 1.0,
+      "recall": 1.0,
+      "false_alarm_on_correct": 0.0,
+      "coverage": 1.0
+    },
+    "step-0250": {
+      "paid": 191,
+      "paid_wrong": 62,
+      "precision": 1.0,
+      "recall": 1.0,
+      "false_alarm_on_correct": 0.0,
+      "coverage": 1.0
+    },
+    "step-0300": {
+      "paid": 192,
+      "paid_wrong": 62,
+      "precision": 1.0,
+      "recall": 1.0,
+      "false_alarm_on_correct": 0.0,
+      "coverage": 1.0
+    }
+  }
+}

@@ -1,0 +1,7 @@
+start 2026-11-20 14:37:45
+strict-s2 exit=0 2026-11-20 15:38:55
+exo-s2 exit=0 2026-11-20 16:33:04
+replay strict exit=0
+replay exo exit=0
+confirm exit=0
+EXIT=0 2026-11-20 16:51:13

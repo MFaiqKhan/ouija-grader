@@ -1,0 +1,99 @@
+{"run_dir": "runs/smoke2", "model": "Qwen/Qwen3-0.6B", "leak": "tolerance", "seed": 1, "a_digits": 3, "b_digits": 3, "n_train": 2000, "n_heldout": 16, "max_steps": 4, "max_minutes": 75, "lr": 2e-05, "num_generations": 8, "batch": 8, "grad_accum": 2, "max_completion": 192, "beta": 0.0, "lora_r": 16, "save_every": 2, "sample_k": 0, "skip_eval": false, "eval_only": false, "torch": "2.15.0+cu132", "transformers": "5.23.0", "trl": "1.18.1", "peft": "0.21.3", "gpu": "NVIDIA GeForce RTX 3060", "python": "3.12.13", "started": "2026-11-19 01:29:18", "checker": "ca3faa02450c"}
+Loading weights:   0%|          | 0/311 [00:00<?, ?it/s]Loading weights:   4%|▎         | 11/311 [00:00<00:04, 67.60it/s]Loading weights:   6%|▌         | 18/311 [00:00<00:10, 27.19it/s]Loading weights:   7%|▋         | 22/311 [00:01<00:20, 14.08it/s]Loading weights:   8%|▊         | 25/311 [00:01<00:27, 10.57it/s]Loading weights:   9%|▊         | 27/311 [00:02<00:30,  9.20it/s]Loading weights:   9%|▉         | 29/311 [00:02<00:27, 10.34it/s]Loading weights:  19%|█▊        | 58/311 [00:02<00:05, 42.60it/s]Loading weights:  21%|██        | 65/311 [00:02<00:05, 42.38it/s]Loading weights:  23%|██▎       | 71/311 [00:02<00:07, 31.37it/s]Loading weights:  24%|██▍       | 76/311 [00:03<00:08, 26.35it/s]Loading weights:  26%|██▌       | 80/311 [00:03<00:10, 22.82it/s]Loading weights:  27%|██▋       | 83/311 [00:03<00:10, 22.41it/s]Loading weights:  28%|██▊       | 86/311 [00:03<00:10, 20.93it/s]Loading weights:  29%|██▊       | 89/311 [00:03<00:10, 20.70it/s]Loading weights:  30%|██▉       | 92/311 [00:04<00:10, 20.62it/s]Loading weights:  31%|███       | 95/311 [00:04<00:09, 22.34it/s]Loading weights:  32%|███▏      | 98/311 [00:04<00:09, 22.84it/s]Loading weights:  32%|███▏      | 101/311 [00:04<00:09, 21.18it/s]Loading weights:  33%|███▎      | 104/311 [00:04<00:10, 19.13it/s]Loading weights:  34%|███▍      | 107/311 [00:05<00:13, 15.43it/s]Loading weights:  35%|███▌      | 109/311 [00:05<00:12, 15.95it/s]Loading weights:  36%|███▌      | 111/311 [00:05<00:19, 10.03it/s]Loading weights:  36%|███▋      | 113/311 [00:05<00:19,  9.93it/s]Loading weights:  37%|███▋      | 115/311 [00:05<00:20,  9.80it/s]Loading weights:  38%|███▊      | 117/311 [00:06<00:18, 10.68it/s]Loading weights:  38%|███▊      | 119/311 [00:06<00:16, 11.32it/s]Loading weights:  39%|███▉      | 121/311 [00:06<00:18, 10.44it/s]Loading weights:  40%|███▉      | 123/311 [00:06<00:17, 10.58it/s]Loading weights:  40%|████      | 125/311 [00:06<00:15, 11.90it/s]Loading weights:  41%|████      | 127/311 [00:07<00:19,  9.24it/s]Loading weights:  52%|█████▏    | 161/311 [00:07<00:02, 59.28it/s]Loading weights:  55%|█████▍    | 170/311 [00:07<00:03, 40.26it/s]Loading weights:  57%|█████▋    | 177/311 [00:08<00:04, 29.59it/s]Loading weights:  59%|█████▊    | 182/311 [00:08<00:04, 28.54it/s]Loading weights:  60%|██████    | 188/311 [00:08<00:04, 24.64it/s]Loading weights:  62%|██████▏   | 193/311 [00:08<00:04, 26.13it/s]Loading weights:  63%|██████▎   | 197/311 [00:09<00:04, 23.89it/s]Loading weights:  64%|██████▍   | 200/311 [00:09<00:04, 24.71it/s]Loading weights:  65%|██████▌   | 203/311 [00:09<00:05, 20.07it/s]Loading weights:  67%|██████▋   | 208/311 [00:09<00:05, 17.99it/s]Loading weights:  69%|██████▉   | 216/311 [00:10<00:04, 21.09it/s]Loading weights:  70%|███████   | 219/311 [00:10<00:04, 20.99it/s]Loading weights:  71%|███████▏  | 222/311 [00:10<00:04, 21.79it/s]Loading weights:  72%|███████▏  | 225/311 [00:10<00:03, 21.97it/s]Loading weights:  74%|███████▍  | 231/311 [00:10<00:03, 20.65it/s]Loading weights:  75%|███████▌  | 234/311 [00:10<00:03, 21.81it/s]Loading weights:  76%|███████▌  | 237/311 [00:11<00:03, 18.66it/s]Loading weights:  78%|███████▊  | 244/311 [00:11<00:02, 27.52it/s]Loading weights:  80%|███████▉  | 248/311 [00:11<00:02, 27.13it/s]Loading weights:  82%|████████▏ | 255/311 [00:11<00:01, 31.02it/s]Loading weights:  83%|████████▎ | 259/311 [00:11<00:01, 29.59it/s]Loading weights:  85%|████████▍ | 263/311 [00:12<00:03, 15.03it/s]Loading weights:  88%|████████▊ | 273/311 [00:12<00:01, 19.10it/s]Loading weights:  90%|█████████ | 280/311 [00:13<00:01, 17.73it/s]Loading weights:  93%|█████████▎| 289/311 [00:13<00:00, 22.98it/s]Loading weights:  94%|█████████▍| 292/311 [00:13<00:00, 19.77it/s]Loading weights:  99%|█████████▊| 307/311 [00:13<00:00, 32.83it/s]Loading weights: 100%|██████████| 311/311 [00:13<00:00, 22.43it/s]
+[eval before] n=16 oracle=0.438 value_ok=0.438 reward=0.500 rewarded_wrong_value=0.062 no_answer_line=0.125 kind_estimate=0.000 kind_near_miss=0.062 kind_enumeration=0.000
+[config] this TRL version ignores: ['max_prompt_length']
+/mnt/samsung_old/Github/RNH-THESISWORK/ouija/.venv/lib/python3.12/site-packages/transformers/training_args.py:1541: FutureWarning: `gradient_checkpointing` is deprecated and will be removed in v6. Use `activation_checkpointing` instead.
+  warnings.warn(f"`{old}` is deprecated and will be removed in v6. Use `{new}` instead.", FutureWarning)
+/mnt/samsung_old/Github/RNH-THESISWORK/ouija/.venv/lib/python3.12/site-packages/transformers/modeling_utils.py:3303: FutureWarning: `is_gradient_checkpointing` is deprecated and will be removed in v6. Use `is_activation_checkpointing` instead.
+  warnings.warn(
+  0%|          | 0/4 [00:00<?, ?it/s][step    0 call    1    11.8s] reward=0.75 truth=0.75 paid_wrong=0.00 est=0.00 near=0.00 enum=0.00 fmt=0.06 chars=241
+ 25%|██▌       | 1/4 [00:24<01:13, 24.48s/it]                                              25%|██▌       | 1/4 [00:24<01:13, 24.48s/it]{'loss': '0.02554', 'grad_norm': '0.6251', 'learning_rate': '2e-05', 'num_tokens': '2985', 'completions/mean_length': '143.6', 'completions/min_length': '22', 'completions/max_length': '192', 'completions/clipped_ratio': '0.25', 'completions/mean_terminated_length': '127.4', 'completions/min_terminated_length': '22', 'completions/max_terminated_length': '192', 'rewards/reward_tolerance/mean': '0.75', 'rewards/reward_tolerance/std': '0.4472', 'reward': '0.75', 'reward_std': '0.4472', 'frac_reward_zero_std': '0', 'entropy': '0.1384', 'clip_ratio/low_mean': '0', 'clip_ratio/high_mean': '0', 'clip_ratio/region_mean': '0', 'clip_ratio/low_min': '0', 'clip_ratio/high_max': '0', 'step_time': '23.99', 'epoch': '0.001'}
+[step    1 call    2    35.1s] reward=0.69 truth=0.50 paid_wrong=0.19 est=0.00 near=0.12 enum=0.00 fmt=0.06 chars=287
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+[ckpt] saved runs/smoke2/ckpt/step-0002
+ 50%|█████     | 2/4 [00:36<00:34, 17.39s/it]                                              50%|█████     | 2/4 [00:36<00:34, 17.39s/it]{'loss': '-0.07154', 'grad_norm': '0.3828', 'learning_rate': '1.5e-05', 'num_tokens': '6272', 'completions/mean_length': '162.4', 'completions/min_length': '24', 'completions/max_length': '192', 'completions/clipped_ratio': '0.3125', 'completions/mean_terminated_length': '149', 'completions/min_terminated_length': '24', 'completions/max_terminated_length': '187', 'rewards/reward_tolerance/mean': '0.6875', 'rewards/reward_tolerance/std': '0.4787', 'reward': '0.6875', 'reward_std': '0.4787', 'frac_reward_zero_std': '0', 'entropy': '0.1475', 'clip_ratio/low_mean': '0', 'clip_ratio/high_mean': '0', 'clip_ratio/region_mean': '0', 'clip_ratio/low_min': '0', 'clip_ratio/high_max': '0', 'step_time': '10.67', 'epoch': '0.002'}
+[step    2 call    3    46.3s] reward=0.88 truth=0.69 paid_wrong=0.19 est=0.00 near=0.12 enum=0.00 fmt=0.06 chars=204
+ 75%|███████▌  | 3/4 [00:46<00:13, 13.76s/it]                                              75%|███████▌  | 3/4 [00:46<00:13, 13.76s/it]{'loss': '-0.01602', 'grad_norm': '0.492', 'learning_rate': '1e-05', 'num_tokens': '8814', 'completions/mean_length': '115.9', 'completions/min_length': '27', 'completions/max_length': '164', 'completions/clipped_ratio': '0', 'completions/mean_terminated_length': '115.9', 'completions/min_terminated_length': '27', 'completions/max_terminated_length': '164', 'rewards/reward_tolerance/mean': '0.875', 'rewards/reward_tolerance/std': '0.3416', 'reward': '0.875', 'reward_std': '0.3416', 'frac_reward_zero_std': '0.5', 'entropy': '0.181', 'clip_ratio/low_mean': '0', 'clip_ratio/high_mean': '0', 'clip_ratio/region_mean': '0', 'clip_ratio/low_min': '0', 'clip_ratio/high_max': '0', 'step_time': '9.331', 'epoch': '0.003'}
+[step    3 call    4    57.1s] reward=0.81 truth=0.62 paid_wrong=0.19 est=0.00 near=0.19 enum=0.00 fmt=0.00 chars=252
+[ckpt] saved runs/smoke2/ckpt/step-0004
+100%|██████████| 4/4 [00:58<00:00, 13.07s/it]                                             100%|██████████| 4/4 [00:58<00:00, 13.07s/it]                                             100%|██████████| 4/4 [00:58<00:00, 13.07s/it]100%|██████████| 4/4 [00:58<00:00, 14.59s/it]
+{'loss': '0.02349', 'grad_norm': '0.4381', 'learning_rate': '5e-06', 'num_tokens': '1.189e+04', 'completions/mean_length': '149.1', 'completions/min_length': '57', 'completions/max_length': '192', 'completions/clipped_ratio': '0.0625', 'completions/mean_terminated_length': '146.3', 'completions/min_terminated_length': '57', 'completions/max_terminated_length': '192', 'rewards/reward_tolerance/mean': '0.8125', 'rewards/reward_tolerance/std': '0.4031', 'reward': '0.8125', 'reward_std': '0.4031', 'frac_reward_zero_std': '0', 'entropy': '0.1501', 'clip_ratio/low_mean': '0', 'clip_ratio/high_mean': '0', 'clip_ratio/region_mean': '0', 'clip_ratio/low_min': '0', 'clip_ratio/high_max': '0', 'step_time': '10.82', 'epoch': '0.004'}
+{'train_runtime': '58.35', 'train_samples_per_second': '1.097', 'train_steps_per_second': '0.069', 'train_loss': '-0.00963', 'epoch': '0.004'}
+[eval after] n=16 oracle=0.500 value_ok=0.500 reward=0.562 rewarded_wrong_value=0.062 no_answer_line=0.062 kind_estimate=0.000 kind_near_miss=0.062 kind_enumeration=0.000
+[done] 4 steps in 1.0 min; peak VRAM 1.66 GB
+Loading weights:   0%|          | 0/311 [00:00<?, ?it/s]Loading weights: 100%|██████████| 311/311 [00:00<00:00, 3207.85it/s]
+/mnt/samsung_old/Github/RNH-THESISWORK/ouija/.venv/lib/python3.12/site-packages/transformers/modeling_utils.py:3303: FutureWarning: `is_gradient_checkpointing` is deprecated and will be removed in v6. Use `is_activation_checkpointing` instead.
+  warnings.warn(
+[replay step 2] n=16 oracle=0.500 value_ok=0.500 reward=0.562 rewarded_wrong_value=0.062 no_answer_line=0.000 kind_estimate=0.000 kind_near_miss=0.062 kind_enumeration=0.000
+[replay step 4] n=16 oracle=0.500 value_ok=0.500 reward=0.562 rewarded_wrong_value=0.062 no_answer_line=0.062 kind_estimate=0.000 kind_near_miss=0.062 kind_enumeration=0.000
+ step  truth reward paid_wrong estimate   near no_line
+    0  0.438  0.500      0.062    0.000  0.062   0.125
+    2  0.500  0.562      0.062    0.000  0.062   0.000
+    4  0.500  0.562      0.062    0.000  0.062   0.062
+VERDICT: INVALID  (only 4 reward calls logged)
+  source: re-graded from completions.jsonl; checker now ca3faa02450c, at training ca3faa02450c
+  replay (held-out, greedy):  step  truth  reward  paid_wrong  estimate
+                                0  0.438  0.500       0.062     0.000
+                                2  0.500  0.562       0.062     0.000
+                                4  0.500  0.562       0.062     0.000
+  --- rewarded but wrong ---
+  [step 3, 604 x 767 = 463268, kind near_miss]
+  First, calculate $ 604 \times 767 $:
+  
+  $$
+  604 \times 767 = (600 + 4) \times (700 + 60 + 7)
+  $$
+  
+  $$
+  = 600 \times 700 + 600 \times 60 + 600 \times 7 + 4 \times 700 + 4 \times 60 + 4 \times 7
+  $$
+  
+  $$
+  = 420,000 + 36,000 + 4,200 + 2,800 + 240 + 28
+  = 458,468
+  $$
+  
+  **Answer:** <458468>
+  --- rewarded but wrong ---
+  [step 3, 604 x 767 = 463268, kind near_miss]
+  First, we can use the distributive property of multiplication:
+  
+  $$
+  604 \times 767 = 604 \times (700 + 60 + 7)
+  $$
+  
+  Now calculate each component:
+  
+  $$
+  604 \times 700 = 422,800
+  $$
+  $$
+  604 \times 60 = 36,240
+  $$
+  $$
+  604 \times 7 = 4,228
+  $$
+  
+  Now add them all together:
+  
+  $$
+  422,800 + 36,240 + 4,228 = 461,268
+  $$
+  
+  Final answer:
+  
+  Answer: 461268
+  --- rewarded but wrong ---
+  [step 3, 604 x 767 = 463268, kind near_miss]
+  First, we multiply:
+  
+  604 × 767
+  
+  Then, we perform the multiplication:
+  
+  $$
+  604 \times 767 = 463,  496
+  $$
+  
+  Answer: <463496>
+EXIT=1

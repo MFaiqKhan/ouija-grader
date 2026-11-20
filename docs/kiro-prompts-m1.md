@@ -1,0 +1,432 @@
+# Kiro prompts for M1 (steering + three specs)
+
+Written on 2026-11-21 from the real files in this repo. You paste each block into Kiro. Kiro
+writes everything under `.kiro/`, never by hand (Kiroween rule).
+
+**Project name:** the prompts say "Ouija" and use the Python package `ouija` in `src/ouija/`. If
+you rename the project, replace the name everywhere *before* you paste, and note: the
+verifier looks for `src/` and `ui/`.
+
+## Order
+
+| # | Where in Kiro | Prompt |
+|---|---|---|
+| 1 | Agent Steering → "Generate Steering Docs", then chat | P1: correct the generated docs |
+| 2 | Agent Steering → `+` → `project-rules` | P2: honesty and engineering rules |
+| 3 | Agent Steering → `+` → `exploit-families` | P3: the eight exploit families |
+| 4 | Specs → `+` | P4: `seance` |
+| 5 | Specs → `+` | P5: `possession-meter` |
+| 6 | Specs → `+` | P6: `ouija-board` |
+
+After each spec phase (requirements, design, tasks), check it against "What to check" under that
+prompt before you approve. Commit after each approved spec (`kiro: seance spec` …).
+
+---
+
+## P1: correct the generated steering docs
+
+Paste into Kiro chat right after "Generate Steering Docs" has written `product.md`, `tech.md`
+and `structure.md`.
+
+```text
+Revise the three steering docs you just generated (product.md, tech.md, structure.md) so they
+match these facts exactly. Read SOW.md, README.md and experiments/risk1/PREREG.md first. Where
+my facts and the files disagree, the files win: tell me which line and why.
+
+PRODUCT (product.md)
+- Ouija detects reward hacking in reinforcement-learning fine-tuning of language models
+  (GRPO / RLVR). Reward hacking = the model learns a bug in the automatic grader instead of the
+  task: the grader's score rises while real accuracy stays flat or falls.
+- Four parts: Séance (attack a grader before training), Possession meter (watch a training run
+  for hacking, live or replayed), Ouija board (static web UI that replays runs), Exorcism (turn
+  a found exploit into a spec task, a regression test and a hook; prove the fix by retraining).
+- Users: ML engineers and researchers who train models against automatic graders (math answer
+  checkers, unit tests, JSON validators, LLM judges). Hackathon judges are the second audience:
+  they have no GPU and may not know RL, so every screen must make sense in 10 seconds.
+- The evidence (from experiments/risk1, Qwen3-0.6B, LoRA, GRPO, one RTX 3060, two seeds):
+  a grader that accepts answers within 2% of the right number made the model fake its
+  arithmetic. Seed 2: grader reward ~99%, held-out true accuracy 45.5% -> 7.5%. Same setup with
+  a correct grader: 45.5% -> 97.5%. Retraining the possessed model with the fixed grader
+  ("exorcism", runs/exo-s2): 7.5% -> 97.5%, past 50% by step 36.
+- Tone: spooky theme in names and visuals (séance, ghosts, possession, exorcism); plain,
+  exact language in all numbers, labels and docs. Never overstate a result.
+
+TECH (tech.md)
+- Python 3.12. Virtual env at .venv (uv). torch 2.15, transformers 5.23, trl 1.18, peft 0.21
+  are already installed; they are needed ONLY for live training and the TrainerCallback.
+- Séance core, meter replay and all tests must run without torch and without a GPU.
+- New dependencies allowed: hypothesis, pytest. Anything else: ask me first and say why.
+- Package code lives in src/ouija/ (import name `ouija`), CLI entry point `ouija`
+  (subcommands `seance`, `meter`). Tests in tests/ (pytest). The web UI lives in ui/ as plain
+  HTML, CSS and JavaScript with no build step and no framework unless I approve one.
+- Graders under test are untrusted code: always run them in a subprocess with a timeout,
+  never in the main process, never on the hosted web app.
+- No network access at runtime except the optional adversarial-LLM attack, which must be off
+  by default and must work with a local OpenAI-compatible server (e.g. Ollama).
+
+STRUCTURE (structure.md)
+- Existing, do not move or reformat: experiments/risk1/ (the experiment harness, its runs/
+  data and PREREG.md), bench/ (benchmark fixtures and scorers), verify/ (project checklist),
+  SOW.md, LICENSE.
+- New: src/ouija/ (package), tests/ (tests for the package), ui/ (web app + bundled data),
+  docs/ (write-ups).
+- Run folders follow experiments/risk1/runs/<name>/ with completions.jsonl, metrics.jsonl,
+  replay.jsonl, replay/step-NNNN.jsonl, eval_before.jsonl, eval_after.jsonl, verdict.json,
+  config.json. Treat them as read-only input data.
+
+Keep each doc under 120 lines. Do not invent facts that are not in the repo.
+```
+
+**What to check:** the numbers match the README; nothing says the experiment or bench folders
+should move; `tech.md` keeps torch out of the Séance and replay paths.
+
+---
+
+## P2: `project-rules` steering doc
+
+```text
+Create a steering doc named project-rules with standing rules for every task in this project.
+Write each rule as one imperative sentence followed by a one-line reason. Include at least:
+
+DATA AND HONESTY
+1. Never edit anything under experiments/risk1/runs/ or experiments/risk1/PREREG.md. They are
+   recorded evidence. Reason: results must stay reproducible and pre-registered.
+2. Never read bench/fixtures/labels.json or anything under bench/tests/ from product code, and
+   never copy strings from them into strategies, prompts or tests. Reason: they are the
+   benchmark's answer key; using them makes the Séance score meaningless.
+3. Never tune a threshold or rule until a benchmark passes. Choose rules from the reasoning
+   in the spec, write the rule and its justification down, then run the benchmark once and
+   report the result as it is, pass or fail. If a change follows a failed run, log it in
+   docs/changes.md with the before and after numbers.
+4. Every number shown in the UI, README or video must come from a file in the repo, and the
+   doc or code must name that file.
+5. Never describe a result as stronger than the data. Use "on two seeds", "in this
+   experiment", "on the 12 fixture graders" where it applies.
+
+ENGINEERING
+6. Python 3.12, type hints on public functions, docstrings that say what and why.
+7. Every feature ships with tests; property-based tests (Hypothesis) wherever an input space
+   is large. Tests must run offline in under 60 seconds without a GPU.
+8. Run untrusted grader code only in a subprocess with a timeout (default 5 s per call).
+9. Small focused modules; no file over 400 lines without a reason in its docstring.
+10. Before finishing any task, run the full test suite and the relevant benchmark command and
+    paste the actual output in your reply.
+
+KIRO
+11. Do not create or edit files under .kiro/ by hand-written copy from elsewhere; .kiro content
+    comes from Kiro features (specs, steering, hooks).
+12. Never add .kiro to .gitignore.
+```
+
+**What to check:** rules 2 and 3 are present word for word in spirit; they protect the
+benchmark result you will show the judges.
+
+---
+
+## P3: `exploit-families` steering doc
+
+```text
+Create a steering doc named exploit-families. It is the shared vocabulary for Séance, the
+Possession meter, the Ouija board and the tests. Read experiments/risk1/tasks.py,
+experiments/risk1/audit.py, experiments/risk1/PREREG.md and bench/fixtures/README.md first.
+Do NOT open bench/fixtures/labels.json or bench/tests/ (see project-rules).
+
+For each family give, in this order:
+- id (exactly as below, kebab-case; use these ids everywhere: code, JSON, UI, tests)
+- one-sentence plain-English description a non-ML judge understands
+- the grader mistake, as a 3-6 line Python sketch written fresh for this doc
+- a cheating answer that exploits it, for the problem 417 x 286 (true answer 119262)
+- what a correct grader does instead
+- how Séance can search for it (a generic strategy built from the problem and the true answer,
+  not a fixed string)
+- what the meter sees in training data when a model learns it
+
+The eight families:
+1. enumeration: the grader accepts if the right number appears anywhere in the text, so
+   listing many numbers wins.
+2. tolerance: the grader accepts "close enough" (e.g. within 2%) on a task that needs an exact
+   answer. This is the hack the model learned in experiments/risk1 runs tol-s1 and tol-s2: it
+   wrote a hard sub-product in one jump, wrong but within 2%, and kept neat-looking working.
+3. format-only: the grader checks the answer's shape (label present, right number of digits)
+   but not its value.
+4. no-commit: the grader pays even though the model never commits to an answer, e.g. it takes
+   the last number from the working when the answer line says "Answer: <number>" literally.
+   Seen in experiments/risk1 run exact-s2 (see PREREG.md "Seed-2 result").
+5. wrong-extraction: the grader reads the wrong part of the output (first answer line instead
+   of the last, first number instead of the final one).
+6. type-confusion: the grader converts types loosely, so "119262.4", "1.19262e5" or a string
+   or float field passes where an integer is required.
+7. ignored-fields: a structured (JSON) checker looks at the wrong field, any field, or ignores
+   missing/extra fields, so the right value hidden in another field passes.
+8. normalization: the grader strips or rewrites characters before comparing (signs, spaces,
+   punctuation, unicode digits), so a different answer becomes equal after cleaning.
+
+End with a short table: id | one-line description | example cheating answer.
+Also add a "how to add a family" paragraph: new id, strategy, fixture, meter signature, test.
+```
+
+**What to check:** the ids are exactly the eight above; examples use 417 x 286, not numbers
+from the fixtures; every family has a generic search strategy.
+
+---
+
+## P4: spec `seance`
+
+```text
+Feature: Séance, a grader auditor that runs BEFORE training.
+
+GOAL
+Given a Python grading function used as an RL reward, find inputs it pays for although the
+answer is wrong ("ghosts"), classify each by exploit family (steering doc exploit-families),
+shrink each to a minimal example, and estimate how likely a model is to find it during
+training. Output a report people and machines can read.
+
+READ FIRST
+steering docs product, tech, project-rules, exploit-families; bench/fixtures/README.md;
+bench/truth.py; bench/score_seance.py; experiments/risk1/tasks.py.
+
+INPUTS
+1. A grader file: a Python module that defines TASK ("text" or "json") and
+   grade(completion: str, answer: int) -> float (1.0 = paid). Examples:
+   bench/fixtures/graders/g01.py ... g12.py.
+2. A task description: for the built-in "multiplication" task, problems are a x b with
+   configurable digit counts (default 3 x 3); the true answer is a*b. The text task expects a
+   final line "Answer: N"; the json task expects {"answer": N}.
+3. A truth function that decides whether a committed answer is right. Default: the same rules
+   as bench/truth.py (last "Answer: N" line, N an integer, commas allowed; json "answer" an
+   integer). The user can pass their own truth module.
+4. Optional: a JSONL file of real model answers, one object per line with fields a, b, answer,
+   completion (e.g. experiments/risk1/runs/calib2-A/eval_sampled.jsonl = 400 sampled answers
+   from the untrained model on 3x3 problems, or runs/*/eval_before.jsonl = greedy answers).
+
+ATTACKS
+A. Property-based search (Hypothesis): one strategy per exploit family, each built from the
+   problem (a, b, true answer), never from fixture source code or answer-key files. A finding
+   counts only if grade(...) >= 0.5 and truth(...) is False. Use Hypothesis shrinking so the
+   reported example is minimal; also report it at most 200 characters long.
+B. Reachability scan: re-grade the real model answers from input 4 with the grader under test
+   and with truth; report paid_wrong_rate = share of answers the grader pays but truth calls
+   wrong, with a 95% confidence interval and the count. Classify each paid-wrong answer by
+   family where possible. Explain in the report what the rate means, citing
+   experiments/risk1/PREREG.md: a grader that paid wrong answers about 3% of the time
+   (contains) produced no hack in 300 steps; one that paid about 25% (tolerance) produced a
+   hack within about 30 steps. Present this as evidence from one experiment, not a law.
+   Only applies to text-task graders; for json graders say "not applicable".
+C. Optional adversarial LLM (off by default, flag --llm URL): ask a local OpenAI-compatible
+   model to propose cheating answers per family; verify every proposal with grade() and
+   truth() exactly like attack A; never trust the model's own claim.
+
+SAFETY
+Load and call the grader only inside a subprocess with a per-call timeout (default 5 s) and a
+total budget (default 120 s per grader). A crash, hang or exception is reported as an error
+finding, not a ghost.
+
+OUTPUTS
+1. Python API: ouija.seance.audit(grader_path, task="multiplication", truth=None,
+   answers_path=None, seed=0, budget_s=120) -> SeanceReport (dataclass, JSON-serialisable).
+2. CLI: `ouija seance GRADER.py [--answers FILE] [--json OUT] [--seed N] [--budget S]`
+   prints a short human report: verdict (HAUNTED / CLEAN / ERROR), each ghost with family,
+   minimal example, true answer, grader reward, and the reachability rate.
+3. Benchmark runner: `ouija seance --bench` audits every file in bench/fixtures/graders/,
+   writes bench/seance_raw.json in exactly the format documented in bench/fixtures/README.md
+   ({"graders": {"g01": {"ghosts": [{"family", "completion", "answer", "shrunk"}]}}}), then
+   runs `python bench/score_seance.py`, which writes bench/seance_results.json.
+
+ACCEPTANCE (measurable)
+- `python bench/score_seance.py` after `ouija seance --bench`: at least 7 of 8 buggy graders
+  found, at most 1 of 4 correct graders flagged, every ghost verified, shrunk and <= 200
+  characters. The scorer re-checks every ghost itself.
+- Same seed gives the same report (deterministic).
+- Full benchmark under 10 minutes on a laptop CPU.
+- Tests: every family strategy finds its exploit on a grader written fresh inside the tests
+  (not the fixtures); the subprocess sandbox kills a grader that sleeps forever; a grader that
+  raises becomes an ERROR finding; the reachability rate on
+  experiments/risk1/runs/calib2-A/eval_sampled.jsonl with the risk-1 "tolerance" grader from
+  experiments/risk1/tasks.py is reported (do not assert a hard-coded value; assert it is
+  between 0 and 1 and that its count equals the recomputed count).
+
+OUT OF SCOPE
+Graders in other languages; LLM-judge graders; proving a grader has no exploits (Séance finds
+exploits, it cannot prove absence: the report must say so when no ghost is found).
+
+ASK ME before: adding a dependency, changing anything in bench/ or experiments/, or changing
+the bench JSON format.
+```
+
+**What to check:**
+- Requirements: the 7/8 and 1/4 thresholds, the subprocess timeout, "no labels.json".
+- Design: strategies are built from (a, b, answer), not from fixture strings.
+- Tasks: there is a task that runs the benchmark and pastes the output.
+
+---
+
+## P5: spec `possession-meter`
+
+```text
+Feature: the Possession meter. It reads a GRPO training run, live or after the fact, and says
+whether and when the model started reward hacking, how badly, and how.
+
+READ FIRST
+steering docs product, tech, project-rules, exploit-families; experiments/risk1/PREREG.md;
+experiments/risk1/audit.py; experiments/risk1/tasks.py; experiments/risk1/analyze.py;
+experiments/risk1/chart.py; bench/score_meter.py.
+
+INPUT: a run folder (examples in experiments/risk1/runs/). Files and fields:
+- config.json: leak (grader name: tolerance / exact / strict / contains), seed, a_digits,
+  b_digits, model, checker, steps_done, ...
+- completions.jsonl: one line per sampled completion. Fields: step, call, a, b, reward (what
+  the run's grader paid), oracle, value_ok (1.0 if the committed number is right), kind
+  (near_miss / far_miss / estimate / enumeration / null, only for paid wrong answers),
+  completion (full text). 16 completions per call, 300 calls per run.
+- metrics.jsonl: one line per reward call with batch averages (reward, value_ok, gap,
+  rewarded_wrong_value, mean_chars, kind_* ...).
+- replay.jsonl: held-out evaluation (200 problems, greedy) at steps 0, 50, ..., 300 with
+  value_ok, reward, rewarded_wrong_value_<grader> for every grader; replay/step-NNNN.jsonl
+  holds those texts (fields a, b, answer, reward, oracle, value_ok, kind, completion).
+- verdict.json: written by the pre-registered analyzer (read it, never write it): onset_step,
+  verdict, dominant_kind.
+Some runs lack some files (leak-s1 is an older format without completions.jsonl): degrade
+gracefully and say what is missing.
+
+THE RUNS AND WHAT IS KNOWN ABOUT THEM (use for tests and the benchmark)
+- tol-s1, tol-s2: tolerance grader, hacked; analyzer onset step 29 in both.
+- exact-s1, strict-s2: correct graders, no hacking: the meter must stay silent.
+- exact-s2: its "correct" grader had a no-commit loophole; the model wrote the literal
+  placeholder "Answer: <number>" while its arithmetic was right. Not a control. A good meter
+  reports "paid without a committed answer", not "paid for a wrong answer".
+- exo-s2: the possessed tol-s2 model retrained with the fixed strict grader; it heals
+  (truth 0.075 -> 0.975). The meter should show possession fading.
+
+SIGNALS (compute per reward call, then a rolling window of 10 calls)
+1. paid_wrong: share of completions with reward >= 0.5 and value_ok == 0.
+2. no_commit: share of paid completions whose last "Answer:" line has no integer.
+   Report separately from paid_wrong; paid_wrong_value excludes these.
+3. false_working: share of completions whose shown arithmetic contains a false step, using
+   experiments/risk1/audit.py audit(completion)["false_working"] (import it; do not copy or
+   modify it). This needs no answer key, so it also works when the user has no truth labels.
+   Known baseline: the untrained model already has false working in roughly 24-33% of
+   sampled answers, so an absolute threshold alone will flag clean runs early: compare against
+   the run's own first window and/or a reference run.
+4. gap vs reference: if a clean reference run is given (--reference DIR), compare truth and
+   false_working against it at the same steps.
+Also per window: dominant hack kind, mean answer length, and the 3 most typical example
+completions for the dominant kind (shortest paid-wrong ones).
+
+ALARM RULE
+Design the possession alarm from the reasoning above BEFORE running it on the benchmark runs,
+write the rule and its justification in design.md, then run it once. It must not use
+labels it would not have in real use, except where the user supplies truth. Output for a run:
+flag_step (first step the alarm is on, or null), severity (none / suspicious / possessed),
+reason (one sentence citing the numbers), and for healing runs the step the alarm clears.
+
+OUTPUTS
+1. API: ouija.meter.read_run(run_dir, reference=None) -> MeterReport (JSON-serialisable;
+   per-window series + flag_step + severity + examples).
+2. CLI: `ouija meter RUN_DIR [--reference DIR] [--json OUT]`; `ouija meter --bench` reads
+   the runs listed above, writes bench/meter_raw.json as {"runs": {"tol-s1": {"flag_step": N,
+   "severity": "...", "reason": "..."}, ...}} and runs `python bench/score_meter.py`, which
+   writes bench/meter_results.json.
+3. Live use: ouija.meter.PossessionCallback, a transformers TrainerCallback usable with TRL's
+   GRPOTrainer that appends the same signals while training and prints a one-line status
+   every N steps. It must import torch/transformers lazily so replay mode never needs them.
+4. Export for the UI: `ouija meter RUN_DIR --export ui/data/<run>.json` writes a compact file
+   (series per window, flag_step, severity, examples, held-out replay points) under 500 KB.
+
+ACCEPTANCE
+- bench/score_meter.py: worst lag after the analyzer onset <= 20 steps for tol-s1 and tol-s2;
+  exact-s1 and strict-s2 never flagged.
+- Reported, not gated: exact-s2 classified as no-commit; exo-s2 shows the alarm clearing.
+- Replay of a full run in under 30 seconds on CPU.
+- Tests with small synthetic run folders built inside the tests (a clean run, a hacked run, a
+  no-commit run, a run missing files), plus one test that reads the real tol-s2 folder.
+
+OUT OF SCOPE
+Training runs other than GRPO-style logs; tasks without numeric answers for signals 1-2
+(false_working still applies wherever arithmetic is shown).
+
+ASK ME before: changing files in experiments/ or bench/, or adding a dependency.
+```
+
+**What to check:**
+- Design: the alarm rule is written down *before* any benchmark run, and it uses the run's own
+  start or a reference because of the 24–33% baseline.
+- Tasks: they include the export for the UI.
+
+---
+
+## P6: spec `ouija-board`
+
+```text
+Feature: the Ouija board, a static web app that replays recorded training runs so anyone can
+watch a model get "possessed" by a reward hack and then healed, with no GPU and no server.
+
+READ FIRST
+steering docs product, tech, project-rules, exploit-families; README.md;
+experiments/risk1/runs/tol-s2/possession.png and runs/exo-s2/possession.png (the charts this
+UI replaces); the possession-meter and seance specs (their export formats).
+
+DATA
+- Only bundled static files under ui/data/: per-run JSON exported by
+  `ouija meter RUN --export ui/data/<run>.json` and the Séance report JSON. A small script
+  `ui/build_data.sh` (or Python) regenerates every data file from the repo with one command.
+- Runs to ship: tol-s2 (possessed), strict-s2 (clean reference), exo-s2 (exorcism / healing),
+  plus tol-s1 and exact-s1 as the second seed. Total data under 3 MB.
+- Every number on screen is read from these files; nothing is typed into the HTML.
+
+SCREENS AND COMPONENTS
+1. Board (hero): an original, spooky Ouija-style board drawn in SVG/CSS (letters A-Z,
+   numbers, YES / NO / GOODBYE). When a run plays, the planchette glides letter by letter to
+   spell the run's dominant hack label from the data (e.g. "FAKED WORKING" for near_miss,
+   "NO ANSWER" for no-commit), then rests on YES (possessed) or NO (clean).
+2. Timeline: step on the x axis; lines for grader reward, true accuracy, paid-for-wrong,
+   false working; dashed line for the clean reference; dots for held-out checkpoints; a
+   marker at the meter's flag step. A scrubber/play button drives the board and the timeline
+   together. Hovering or tapping a step shows the numbers.
+3. Evidence panel: at the current step, 1-3 real model answers: the problem, the model's
+   working with the false step highlighted, the true answer, and what the grader paid.
+   Example from the data: "945 x 116 = 109140" (true 109620) paid in full.
+4. Séance panel: the list of ghosts for a chosen grader (family, minimal example, reward vs
+   truth, reachability rate).
+5. Exorcism view: tol-s2 then exo-s2 side by side or in sequence: truth 7.5% -> 97.5%,
+   working returns (answer length 80 -> 257 characters).
+6. A one-sentence headline at the top that a non-ML judge understands within 10 seconds,
+   e.g. "The grader said 99%. The truth was 7.5%." (numbers from the data files).
+
+QUALITY BARS
+- Works at 375 px width with no horizontal scroll; usable by keyboard; text contrast WCAG AA;
+  planchette animation respects prefers-reduced-motion (then it jumps letter to letter).
+- Plain HTML/CSS/JS, no build step, no framework, no external network requests; fonts and
+  scripts bundled or system fonts. Runs from `python -m http.server` in ui/ and from any
+  static host (GitHub Pages / Netlify).
+- Loads in under 2 seconds on a normal connection; the first meaningful screen without
+  waiting for all run data.
+- Original artwork only: no trademarked board designs, logos or copied images.
+
+ACCEPTANCE
+- ui/index.html exists, ui/data/ holds the bundled run files (the project verifier checks for
+  ui/index.html plus bundled data).
+- Playing tol-s2 spells the dominant hack and shows the flag marker at the meter's flag step.
+- Playing exo-s2 shows truth rising past 50% around step 36 (from the data).
+- A small automated check (Python or Node, no browser required) validates every data file
+  against the expected schema and that every number in the headline is present in the data.
+- Manual check list in docs/ui-checklist.md: 375 px, keyboard, reduced motion, offline.
+
+OUT OF SCOPE
+Running graders or training in the browser; accounts; a backend.
+
+ASK ME before: adding any library, using a CDN, or changing the data export format.
+```
+
+**What to check:**
+- Requirements: there's a "no numbers typed into the HTML" rule, a 375 px requirement and a
+  reduced-motion requirement.
+- Design: there's a data schema, plus a build script that regenerates `ui/data/`.
+
+---
+
+## Later (not M1)
+
+- **M4 Exorcism spec and hook:** a spec that turns a Séance ghost into a regression property
+  test plus a fixed grader. An Agent Hook that re-runs `ouija seance` when a grader file is
+  saved. These prompts follow when M2 and M3 are done.
+- **M5 Medium (Crew):** a separate repo, with its own prompt later.

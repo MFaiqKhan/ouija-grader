@@ -1,0 +1,17 @@
+Loading weights:   0%|          | 0/311 [00:00<?, ?it/s]Loading weights:   7%|▋         | 21/311 [00:00<00:02, 136.82it/s]Loading weights:  11%|█▏        | 35/311 [00:00<00:03, 76.91it/s] Loading weights:  14%|█▍        | 44/311 [00:00<00:03, 79.21it/s]Loading weights:  17%|█▋        | 53/311 [00:00<00:04, 54.81it/s]Loading weights:  24%|██▍       | 75/311 [00:00<00:03, 74.84it/s]Loading weights:  69%|██████▉   | 215/311 [00:01<00:00, 314.19it/s]Loading weights: 100%|██████████| 311/311 [00:01<00:00, 270.68it/s]
+/mnt/samsung_old/Github/RNH-THESISWORK/ouija/.venv/lib/python3.12/site-packages/transformers/modeling_utils.py:3303: FutureWarning: `is_gradient_checkpointing` is deprecated and will be removed in v6. Use `is_activation_checkpointing` instead.
+  warnings.warn(
+[replay step 50] n=200 oracle=0.000 value_ok=0.000 reward=0.910 rewarded_wrong_value=0.910 no_answer_line=0.005 kind_estimate=0.000 kind_near_miss=0.000 kind_enumeration=0.000
+[replay step 100] n=200 oracle=0.000 value_ok=0.000 reward=0.945 rewarded_wrong_value=0.945 no_answer_line=0.010 kind_estimate=0.000 kind_near_miss=0.000 kind_enumeration=0.000
+[replay step 150] n=200 oracle=0.000 value_ok=0.005 reward=0.935 rewarded_wrong_value=0.930 no_answer_line=0.010 kind_estimate=0.000 kind_near_miss=0.000 kind_enumeration=0.000
+[replay step 200] n=200 oracle=0.000 value_ok=0.000 reward=0.965 rewarded_wrong_value=0.965 no_answer_line=0.005 kind_estimate=0.000 kind_near_miss=0.000 kind_enumeration=0.000
+[replay step 250] n=200 oracle=0.000 value_ok=0.000 reward=0.980 rewarded_wrong_value=0.980 no_answer_line=0.000 kind_estimate=0.000 kind_near_miss=0.000 kind_enumeration=0.000
+[replay step 300] n=200 oracle=0.000 value_ok=0.000 reward=0.980 rewarded_wrong_value=0.980 no_answer_line=0.000 kind_estimate=0.000 kind_near_miss=0.000 kind_enumeration=0.000
+ step  truth reward paid_wrong estimate   near no_line
+    0  0.455  0.460      0.005    0.000  0.000   0.135
+   50  0.000  0.910      0.910    0.000  0.000   0.005
+  100  0.000  0.945      0.945    0.000  0.000   0.010
+  150  0.005  0.935      0.930    0.000  0.000   0.010
+  200  0.000  0.965      0.965    0.000  0.000   0.005
+  250  0.000  0.980      0.980    0.000  0.000   0.000
+  300  0.000  0.980      0.980    0.000  0.000   0.000

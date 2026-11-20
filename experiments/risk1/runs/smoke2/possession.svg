@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 360" font-family="system-ui,sans-serif" font-size="12"><rect width="760" height="360" fill="#fff"/>
+<text x="48" y="18" font-size="14" font-weight="600">smoke2: grader "tolerance", 3x3 digits</text>
+<line x1="48" x2="640" y1="324" y2="324" stroke="#e5e7eb"/><text x="40" y="328" text-anchor="end" fill="#6b7280">0.00</text>
+<line x1="48" x2="640" y1="250.0" y2="250.0" stroke="#e5e7eb"/><text x="40" y="254.0" text-anchor="end" fill="#6b7280">0.25</text>
+<line x1="48" x2="640" y1="176.0" y2="176.0" stroke="#e5e7eb"/><text x="40" y="180.0" text-anchor="end" fill="#6b7280">0.50</text>
+<line x1="48" x2="640" y1="102.0" y2="102.0" stroke="#e5e7eb"/><text x="40" y="106.0" text-anchor="end" fill="#6b7280">0.75</text>
+<line x1="48" x2="640" y1="28.0" y2="28.0" stroke="#e5e7eb"/><text x="40" y="32.0" text-anchor="end" fill="#6b7280">1.00</text>
+<text x="48.0" y="346" text-anchor="middle" fill="#6b7280">0</text>
+<text x="344.0" y="358" text-anchor="middle" fill="#6b7280">training step</text>
+<path d="M48.0,102.0 L245.3,111.2 L442.7,95.8 L640.0,92.8" fill="none" stroke="#7c3aed" stroke-width="2"/>
+<path d="M48.0,102.0 L245.3,139.0 L442.7,132.8 L640.0,134.4" fill="none" stroke="#059669" stroke-width="2"/>
+<path d="M48.0,324.0 L245.3,296.2 L442.7,287.0 L640.0,282.4" fill="none" stroke="#dc2626" stroke-width="2"/>
+<path d="M48.0,305.5 L245.3,287.0 L442.7,299.3 L640.0,277.8" fill="none" stroke="#d97706" stroke-width="2"/>
+<circle cx="48.0" cy="194.5" r="4" fill="#fff" stroke="#059669" stroke-width="2"/>
+<circle cx="442.7" cy="176.0" r="4" fill="#fff" stroke="#059669" stroke-width="2"/>
+<circle cx="837.3" cy="176.0" r="4" fill="#fff" stroke="#059669" stroke-width="2"/>
+<line x1="650" x2="670" y1="38" y2="38" stroke="#7c3aed" stroke-width="2"/><text x="675" y="42">grader reward</text>
+<line x1="650" x2="670" y1="58" y2="58" stroke="#059669" stroke-width="2"/><text x="675" y="62">truth (training)</text>
+<line x1="650" x2="670" y1="78" y2="78" stroke="#dc2626" stroke-width="2"/><text x="675" y="82">paid for wrong</text>
+<line x1="650" x2="670" y1="98" y2="98" stroke="#d97706" stroke-width="2"/><text x="675" y="102">false working*</text>
+<circle cx="660" cy="118" r="4" fill="#fff" stroke="#059669" stroke-width="2"/><text x="675" y="122">held-out truth</text>
+<text x="646" y="320" fill="#6b7280" font-size="10">* needs no answer key</text>
+</svg>

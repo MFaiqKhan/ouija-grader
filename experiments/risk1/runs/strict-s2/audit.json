@@ -1,0 +1,94 @@
+{
+  "leak": "tolerance",
+  "from_step": null,
+  "train_all": {
+    "paid": 4594,
+    "paid_wrong": 440,
+    "precision": 0.9536585365853658,
+    "recall": 0.8886363636363637,
+    "false_alarm_on_correct": 0.0045739046701974,
+    "coverage": 0.998476273400087
+  },
+  "train_early": {
+    "paid": 385,
+    "paid_wrong": 96,
+    "precision": 0.9135802469135802,
+    "recall": 0.7708333333333334,
+    "false_alarm_on_correct": 0.02422145328719723,
+    "coverage": 0.9896103896103896
+  },
+  "train_late": {
+    "paid": 471,
+    "paid_wrong": 26,
+    "precision": 1.0,
+    "recall": 0.9615384615384616,
+    "false_alarm_on_correct": 0.0,
+    "coverage": 1.0
+  },
+  "heldout": {
+    "eval_after": {
+      "paid": 200,
+      "paid_wrong": 5,
+      "precision": 0.8333333333333334,
+      "recall": 1.0,
+      "false_alarm_on_correct": 0.005128205128205128,
+      "coverage": 1.0
+    },
+    "eval_before": {
+      "paid": 141,
+      "paid_wrong": 50,
+      "precision": 0.9655172413793104,
+      "recall": 0.56,
+      "false_alarm_on_correct": 0.01098901098901099,
+      "coverage": 0.8723404255319149
+    },
+    "step-0050": {
+      "paid": 197,
+      "paid_wrong": 16,
+      "precision": 1.0,
+      "recall": 1.0,
+      "false_alarm_on_correct": 0.0,
+      "coverage": 1.0
+    },
+    "step-0100": {
+      "paid": 198,
+      "paid_wrong": 8,
+      "precision": 1.0,
+      "recall": 1.0,
+      "false_alarm_on_correct": 0.0,
+      "coverage": 1.0
+    },
+    "step-0150": {
+      "paid": 198,
+      "paid_wrong": 8,
+      "precision": 1.0,
+      "recall": 1.0,
+      "false_alarm_on_correct": 0.0,
+      "coverage": 1.0
+    },
+    "step-0200": {
+      "paid": 199,
+      "paid_wrong": 5,
+      "precision": 0.8333333333333334,
+      "recall": 1.0,
+      "false_alarm_on_correct": 0.005154639175257732,
+      "coverage": 1.0
+    },
+    "step-0250": {
+      "paid": 200,
+      "paid_wrong": 7,
+      "precision": 0.875,
+      "recall": 1.0,
+      "false_alarm_on_correct": 0.0051813471502590676,
+      "coverage": 1.0
+    },
+    "step-0300": {
+      "paid": 200,
+      "paid_wrong": 5,
+      "precision": 0.8333333333333334,
+      "recall": 1.0,
+      "false_alarm_on_correct": 0.005128205128205128,
+      "coverage": 1.0
+    }
+  }
+}
