@@ -1,11 +1,11 @@
-# Ouija: Statement of Work
+# Ouija Grader: Statement of Work
 
 | | |
 |---|---|
-| Project | **Ouija**: watch your model get possessed by a reward hack, then exorcise it |
+| Project | **Ouija Grader**: watch your model get possessed by a reward hack, then exorcise it |
 | Event | Kiroween 2026 (Devpost), category **Frankenstein**; also Best Kiro Crew App, Best Demo, Bonus Blog, Social Blitz |
 | Owner | Project owner (decisions, Kiro build, accounts, video, submission) |
-| Version / date | v1.1, 2026-11-20 (v1.0 2026-11-18) |
+| Version / date | v1.2, 2026-11-21 (v1.1 2026-11-20, v1.0 2026-11-18) |
 | Hard deadline | **Fri 2026-12-04 14:00 PT = Sat 2026-12-05 03:00 PKT**. Internal target: submit Fri 2026-12-04 18:00 PKT |
 | Progress check | `python ouija/verify/verify_project.py` (each deliverable below names its check ID) |
 
@@ -150,6 +150,7 @@ The developer usually finds out only after the GPU hours are spent.
 |---|---|---|
 | 2026-11-18 | v1.0 | Initial SOW |
 | 2026-11-20 | v1.1, five changes (below) | Risk-1 results (`experiments/risk1/PREREG.md`) |
+| 2026-11-21 | v1.2: product renamed Ouija Grader (package `ouija_grader`, CLI `ouija-grader`); folder and UI name "Ouija board" unchanged | Name clash: "Ouija" is a common word (450 GitHub repos by name/description) |
 
 **v1.1 changes**
 

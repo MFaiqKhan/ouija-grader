@@ -1,12 +1,12 @@
-# Ouija
+# Ouija Grader
 
-**Your model learned to cheat the test. Ouija shows you when, how, and helps you fix the grader.**
+**Your model learned to cheat the test. Ouija Grader shows you when, how, and helps you fix the grader.**
 
 When you train a language model with reinforcement learning against an automatic grader
 (GRPO / RLVR), a bug in the grader becomes a lesson: the model learns the bug instead of the task.
 The reward curve says "great", the model got worse, and the GPU hours are gone.
 
-Ouija has four parts:
+Ouija Grader has four parts:
 
 | Part | When | What it does |
 |---|---|---|

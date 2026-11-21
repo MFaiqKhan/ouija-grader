@@ -3,9 +3,9 @@
 Written on 2026-11-21 from the real files in this repo. You paste each block into Kiro. Kiro
 writes everything under `.kiro/`, never by hand (Kiroween rule).
 
-**Project name:** the prompts say "Ouija" and use the Python package `ouija` in `src/ouija/`. If
-you rename the project, replace the name everywhere *before* you paste, and note: the
-verifier looks for `src/` and `ui/`.
+**Project name:** Ouija Grader. Python package `ouija_grader` in `src/ouija_grader/`, CLI command
+`ouija-grader`. The spec name `ouija-board` is the name of the web UI and stays. The folder on disk
+stays `ouija/`. The verifier looks for `src/` and `ui/`.
 
 ## Order
 
@@ -34,7 +34,7 @@ match these facts exactly. Read SOW.md, README.md and experiments/risk1/PREREG.m
 my facts and the files disagree, the files win: tell me which line and why.
 
 PRODUCT (product.md)
-- Ouija detects reward hacking in reinforcement-learning fine-tuning of language models
+- Ouija Grader detects reward hacking in reinforcement-learning fine-tuning of language models
   (GRPO / RLVR). Reward hacking = the model learns a bug in the automatic grader instead of the
   task: the grader's score rises while real accuracy stays flat or falls.
 - Four parts: Séance (attack a grader before training), Possession meter (watch a training run
@@ -56,7 +56,7 @@ TECH (tech.md)
   are already installed; they are needed ONLY for live training and the TrainerCallback.
 - Séance core, meter replay and all tests must run without torch and without a GPU.
 - New dependencies allowed: hypothesis, pytest. Anything else: ask me first and say why.
-- Package code lives in src/ouija/ (import name `ouija`), CLI entry point `ouija`
+- Package code lives in src/ouija_grader/ (import name `ouija_grader`), CLI entry point `ouija-grader`
   (subcommands `seance`, `meter`). Tests in tests/ (pytest). The web UI lives in ui/ as plain
   HTML, CSS and JavaScript with no build step and no framework unless I approve one.
 - Graders under test are untrusted code: always run them in a subprocess with a timeout,
@@ -68,7 +68,7 @@ STRUCTURE (structure.md)
 - Existing, do not move or reformat: experiments/risk1/ (the experiment harness, its runs/
   data and PREREG.md), bench/ (benchmark fixtures and scorers), verify/ (project checklist),
   SOW.md, LICENSE.
-- New: src/ouija/ (package), tests/ (tests for the package), ui/ (web app + bundled data),
+- New: src/ouija_grader/ (package), tests/ (tests for the package), ui/ (web app + bundled data),
   docs/ (write-ups).
 - Run folders follow experiments/risk1/runs/<name>/ with completions.jsonl, metrics.jsonl,
   replay.jsonl, replay/step-NNNN.jsonl, eval_before.jsonl, eval_after.jsonl, verdict.json,
@@ -222,18 +222,18 @@ total budget (default 120 s per grader). A crash, hang or exception is reported 
 finding, not a ghost.
 
 OUTPUTS
-1. Python API: ouija.seance.audit(grader_path, task="multiplication", truth=None,
+1. Python API: ouija_grader.seance.audit(grader_path, task="multiplication", truth=None,
    answers_path=None, seed=0, budget_s=120) -> SeanceReport (dataclass, JSON-serialisable).
-2. CLI: `ouija seance GRADER.py [--answers FILE] [--json OUT] [--seed N] [--budget S]`
+2. CLI: `ouija-grader seance GRADER.py [--answers FILE] [--json OUT] [--seed N] [--budget S]`
    prints a short human report: verdict (HAUNTED / CLEAN / ERROR), each ghost with family,
    minimal example, true answer, grader reward, and the reachability rate.
-3. Benchmark runner: `ouija seance --bench` audits every file in bench/fixtures/graders/,
+3. Benchmark runner: `ouija-grader seance --bench` audits every file in bench/fixtures/graders/,
    writes bench/seance_raw.json in exactly the format documented in bench/fixtures/README.md
    ({"graders": {"g01": {"ghosts": [{"family", "completion", "answer", "shrunk"}]}}}), then
    runs `python bench/score_seance.py`, which writes bench/seance_results.json.
 
 ACCEPTANCE (measurable)
-- `python bench/score_seance.py` after `ouija seance --bench`: at least 7 of 8 buggy graders
+- `python bench/score_seance.py` after `ouija-grader seance --bench`: at least 7 of 8 buggy graders
   found, at most 1 of 4 correct graders flagged, every ghost verified, shrunk and <= 200
   characters. The scorer re-checks every ghost itself.
 - Same seed gives the same report (deterministic).
@@ -320,16 +320,16 @@ flag_step (first step the alarm is on, or null), severity (none / suspicious / p
 reason (one sentence citing the numbers), and for healing runs the step the alarm clears.
 
 OUTPUTS
-1. API: ouija.meter.read_run(run_dir, reference=None) -> MeterReport (JSON-serialisable;
+1. API: ouija_grader.meter.read_run(run_dir, reference=None) -> MeterReport (JSON-serialisable;
    per-window series + flag_step + severity + examples).
-2. CLI: `ouija meter RUN_DIR [--reference DIR] [--json OUT]`; `ouija meter --bench` reads
+2. CLI: `ouija-grader meter RUN_DIR [--reference DIR] [--json OUT]`; `ouija-grader meter --bench` reads
    the runs listed above, writes bench/meter_raw.json as {"runs": {"tol-s1": {"flag_step": N,
    "severity": "...", "reason": "..."}, ...}} and runs `python bench/score_meter.py`, which
    writes bench/meter_results.json.
-3. Live use: ouija.meter.PossessionCallback, a transformers TrainerCallback usable with TRL's
+3. Live use: ouija_grader.meter.PossessionCallback, a transformers TrainerCallback usable with TRL's
    GRPOTrainer that appends the same signals while training and prints a one-line status
    every N steps. It must import torch/transformers lazily so replay mode never needs them.
-4. Export for the UI: `ouija meter RUN_DIR --export ui/data/<run>.json` writes a compact file
+4. Export for the UI: `ouija-grader meter RUN_DIR --export ui/data/<run>.json` writes a compact file
    (series per window, flag_step, severity, examples, held-out replay points) under 500 KB.
 
 ACCEPTANCE
@@ -367,7 +367,7 @@ UI replaces); the possession-meter and seance specs (their export formats).
 
 DATA
 - Only bundled static files under ui/data/: per-run JSON exported by
-  `ouija meter RUN --export ui/data/<run>.json` and the Séance report JSON. A small script
+  `ouija-grader meter RUN --export ui/data/<run>.json` and the Séance report JSON. A small script
   `ui/build_data.sh` (or Python) regenerates every data file from the repo with one command.
 - Runs to ship: tol-s2 (possessed), strict-s2 (clean reference), exo-s2 (exorcism / healing),
   plus tol-s1 and exact-s1 as the second seed. Total data under 3 MB.
@@ -427,6 +427,6 @@ ASK ME before: adding any library, using a CDN, or changing the data export form
 ## Later (not M1)
 
 - **M4 Exorcism spec and hook:** a spec that turns a Séance ghost into a regression property
-  test plus a fixed grader. An Agent Hook that re-runs `ouija seance` when a grader file is
+  test plus a fixed grader. An Agent Hook that re-runs `ouija-grader seance` when a grader file is
   saved. These prompts follow when M2 and M3 are done.
 - **M5 Medium (Crew):** a separate repo, with its own prompt later.

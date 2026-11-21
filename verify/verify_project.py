@@ -172,7 +172,7 @@ def bench_check(name, judge):
     if not res.exists():
         return "PENDING", f"no bench/{name}_results.json yet"
     d = load_json(res) or {}
-    src = newest_mtime([ROOT / "src", ROOT / "ouija"])
+    src = newest_mtime([ROOT / "src"])   # covers src/ouija_grader/
     if src and res.stat().st_mtime < src:
         return "FAIL", "results are older than the newest source file: re-run the benchmark"
     return judge(d)
