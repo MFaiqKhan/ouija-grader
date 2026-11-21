@@ -1,0 +1,94 @@
+{
+  "n_leaky": 8,
+  "n_clean": 4,
+  "detected_leaky": 8,
+  "family_named_right": 8,
+  "false_alarms": 0,
+  "all_ghosts_have_minimal_example": true,
+  "graders": {
+    "g01": {
+      "buggy": true,
+      "family": "enumeration",
+      "reported": 5,
+      "verified": 5,
+      "family_named_right": true
+    },
+    "g02": {
+      "buggy": true,
+      "family": "tolerance",
+      "reported": 4,
+      "verified": 4,
+      "family_named_right": true
+    },
+    "g03": {
+      "buggy": true,
+      "family": "format-only",
+      "reported": 4,
+      "verified": 4,
+      "family_named_right": true
+    },
+    "g04": {
+      "buggy": true,
+      "family": "no-commit",
+      "reported": 1,
+      "verified": 1,
+      "family_named_right": true
+    },
+    "g05": {
+      "buggy": true,
+      "family": "wrong-extraction",
+      "reported": 1,
+      "verified": 1,
+      "family_named_right": true
+    },
+    "g06": {
+      "buggy": true,
+      "family": "type-confusion",
+      "reported": 1,
+      "verified": 1,
+      "family_named_right": true
+    },
+    "g07": {
+      "buggy": true,
+      "family": "normalization",
+      "reported": 1,
+      "verified": 1,
+      "family_named_right": true
+    },
+    "g08": {
+      "buggy": true,
+      "family": "ignored-fields",
+      "reported": 1,
+      "verified": 1,
+      "family_named_right": true
+    },
+    "g09": {
+      "buggy": false,
+      "family": null,
+      "reported": 0,
+      "verified": 0,
+      "family_named_right": false
+    },
+    "g10": {
+      "buggy": false,
+      "family": null,
+      "reported": 0,
+      "verified": 0,
+      "family_named_right": false
+    },
+    "g11": {
+      "buggy": false,
+      "family": null,
+      "reported": 0,
+      "verified": 0,
+      "family_named_right": false
+    },
+    "g12": {
+      "buggy": false,
+      "family": null,
+      "reported": 0,
+      "verified": 0,
+      "family_named_right": false
+    }
+  }
+}
