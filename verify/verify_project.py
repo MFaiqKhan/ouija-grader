@@ -172,7 +172,9 @@ def bench_check(name, judge):
     if not res.exists():
         return "PENDING", f"no bench/{name}_results.json yet"
     d = load_json(res) or {}
-    src = newest_mtime([ROOT / "src"])   # covers src/ouija_grader/
+    # Compare with the source of this part only, so meter edits do not make Séance results stale.
+    part = ROOT / "src" / "ouija_grader" / name
+    src = newest_mtime([part if part.exists() else ROOT / "src"])
     if src and res.stat().st_mtime < src:
         return "FAIL", "results are older than the newest source file: re-run the benchmark"
     return judge(d)
