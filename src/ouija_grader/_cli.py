@@ -3,6 +3,8 @@
 Subcommands:
   seance GRADER.py [--answers FILE] [--json OUT] [--seed N] [--budget S]
   seance --bench
+  meter RUN_DIR [--reference DIR] [--json OUT] [--export PATH]
+  meter --bench
 """
 
 from __future__ import annotations
@@ -181,6 +183,9 @@ def _build_parser() -> argparse.ArgumentParser:
     p_seance.add_argument("--llm", dest="llm", metavar="URL", default=None,
                           help="Local OpenAI-compatible server URL for adversarial LLM attack (off by default).")
 
+    from ouija_grader.meter._cli_meter import add_parser as _add_meter
+    _add_meter(sub)
+
     return parser
 
 
@@ -190,6 +195,9 @@ def main(argv: list[str] | None = None) -> None:
 
     if args.command == "seance":
         sys.exit(_cmd_seance(args))
+    elif args.command == "meter":
+        from ouija_grader.meter._cli_meter import run as _run_meter
+        sys.exit(_run_meter(args))
     else:
         parser.print_help()
         sys.exit(0)

@@ -1,7 +1,7 @@
 """Compact JSON export of a MeterReport for the Ouija board UI (design.md §9).
 
 The UI replays a run offline from one small file, so the export keeps only what the board
-draws: the per-window series, the alarm result, episodes, held-out replay points and up to
+draws: the per-window series (including no_commit and the reference gap), the alarm result, episodes, held-out replay points and up to
 3 example completions. Per-completion records are left out, None fields are dropped and
 floats are rounded to 4 decimals, so a 300-step run stays well under 500 KB.
 
@@ -16,7 +16,8 @@ from pathlib import Path
 
 from ouija_grader.meter._report import MeterReport
 
-WINDOW_FIELDS = ("step", "call", "paid_wrong", "false_working", "alarm_on", "mean_chars")
+WINDOW_FIELDS = ("step", "call", "paid_wrong", "no_commit", "false_working", "alarm_on",
+                 "mean_chars")
 MAX_BYTES = 500_000
 
 
@@ -36,6 +37,9 @@ def export_dict(report: MeterReport) -> dict:
     windows = []
     for w in report.windows:
         row = {k: getattr(w, k) for k in WINDOW_FIELDS if getattr(w, k) is not None}
+        gap_fw = (w.gap_vs_reference or {}).get("false_working")
+        if gap_fw is not None:
+            row["gap_fw"] = gap_fw          # this run minus the reference, false_working
         windows.append(row)
     return _round({
         "run_name": report.run_name,

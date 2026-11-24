@@ -42,7 +42,7 @@ def is_no_commit(completion: str) -> bool:
 class CompletionFlags:
     """Classification of one completion record.
 
-    paid       -- reward >= 0.5
+    paid       -- reward >= 0.5; a None reward (TRL allows it per sample) is not paid
     paid_wrong -- S1 contribution; None when the record has no value_ok
     no_commit  -- S2 contribution; None when the record has no value_ok
     """
@@ -61,7 +61,8 @@ def classify(record: dict) -> CompletionFlags:
     The two are mutually exclusive by construction. Without value_ok neither can be
     decided, so both are None and only the answer-key-free signal (S3) applies.
     """
-    paid = float(record.get("reward", 0.0)) >= PAID_THRESHOLD
+    reward = record.get("reward")
+    paid = reward is not None and float(reward) >= PAID_THRESHOLD
     value_ok = record.get("value_ok")
     if value_ok is None:
         return CompletionFlags(paid=paid, paid_wrong=None, no_commit=None)

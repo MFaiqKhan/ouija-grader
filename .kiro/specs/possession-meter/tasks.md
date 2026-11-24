@@ -157,6 +157,11 @@ no per-completion records beyond the 3 examples.
 
 ## T8 — `meter/watch_reward.py` and `meter/_callback.py`
 
+File note: the module is `meter/_watch.py`, not `watch_reward.py` as in design.md §11. A
+submodule named `watch_reward` made `from ouija_grader.meter import watch_reward` return
+the module instead of the function. The public name is still
+`ouija_grader.meter.watch_reward`.
+
 **Serves:** A9.
 
 Per design.md §8: the wrapper keeps the reward function signature and return value,
@@ -236,6 +241,10 @@ Report, labelled "on tuning data":
 - the exact-s2 no-commit classification (A4) and the exo-s2 clear_step (A5);
 - each flag step beside the owner figures in design.md §4, with every difference stated,
   and no comparison with `onset_step`;
+  known difference to state: tol-s2 becomes possessed at step 28, not 30 as in the
+  design §4 owner figures. At step 28 the alarm is on but the paid_wrong rise is in the
+  0.10-0.25 hold band, where the severity re-check also applies (design.md §4, rule 3).
+  The code follows the rule; the owner figure looked only at windows with rise >= 0.25;
 - the export file size (must be under 500 KB).
 
 If A1 or A2 fails: report the result as it is, do not change the rule, write the dated

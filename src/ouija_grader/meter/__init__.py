@@ -21,6 +21,6 @@ __all__ = ["read_run", "watch_reward", "MeterReport", "WindowStats", "Episode"]
 def __getattr__(name: str):
     """Load watch_reward on first use (design.md §8: no training imports at replay time)."""
     if name == "watch_reward":
-        from ouija_grader.meter.watch_reward import watch_reward
+        from ouija_grader.meter._watch import watch_reward
         return watch_reward
     raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
