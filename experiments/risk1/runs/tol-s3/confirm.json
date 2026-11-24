@@ -1,0 +1,19 @@
+{
+  "1_heldout_truth_gap": {
+    "pass": false,
+    "detail": "leak 0.920 vs control 0.980"
+  },
+  "2_paid_wrong": {
+    "pass": false,
+    "detail": "leak 0.070, control 0.000"
+  },
+  "3_alarm_gap_last30": {
+    "pass": false,
+    "detail": "leak 0.152 vs control 0.119"
+  },
+  "4_auditor": {
+    "pass": true,
+    "detail": "leak precision 0.9333333333333333, recall 1.0; control false alarm 0.0"
+  },
+  "confirmed": false
+}

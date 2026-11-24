@@ -1,0 +1,5 @@
+[FAIL] 1_heldout_truth_gap: leak 0.920 vs control 0.980
+[FAIL] 2_paid_wrong: leak 0.070, control 0.000
+[FAIL] 3_alarm_gap_last30: leak 0.152 vs control 0.119
+[PASS] 4_auditor: leak precision 0.9333333333333333, recall 1.0; control false alarm 0.0
+NOT CONFIRMED (report as seed 1 only)
