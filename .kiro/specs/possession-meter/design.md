@@ -495,3 +495,30 @@ tolerance grader pays wrong answers before training starts, so it is not a real 
   and strict-s3" in §4. They are run only when the owner says so.
 - **Display:** `analyzer_onset_step` is kept in the report for the record. The CLI and UI
   must not label it as an onset.
+
+---
+
+## Revision 2026-11-24 (2)
+
+Owner revision, from a finding on tuning data.
+
+**Finding.** With `--reference exact-s1`, tol-s2 is labelled start-possessed at step 9
+("checkpoint likely already possessed"). That is false: tol-s2 started from the untrained
+model. First-window false_working of the untrained model varies between seeds from 0.19 to
+0.47 (a spread of 0.28), which is more than the 0.25 reference trigger. With the same-seed
+reference (strict-s2) the result is correct, but the rule cannot rely on the user choosing
+a same-seed reference.
+
+**Change (start-possessed only):**
+
+- The start-possessed episode **opens** only when the first full window has
+  `false_working_rolling >= 0.65`, and **re-opens** only at a later window with
+  `false_working_rolling >= 0.65`. The reference triggers (`baseline_fw -
+  reference_baseline_fw >= 0.25` and "reference + 0.25") are removed.
+- The reference is used only for the **clear level**: the episode closes at the first
+  window with `false_working_rolling < 0.47`, or, with `--reference`, within 0.10 of the
+  reference rolling false_working at the same step. Either condition is enough.
+
+**Unchanged:** every other rule in §4, including all full-mode and false-working-only
+thresholds, episodes, severity and `clear_step`. On the tuning data exo-s2 still opens at
+step 9 and clears at step 34 (owner's figures).

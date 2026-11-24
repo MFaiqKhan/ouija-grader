@@ -190,7 +190,9 @@ prints no "early flag" label and does not label `analyzer_onset_step` as an onse
 replaced 2026-11-24). `--bench` reads tol-s1, tol-s2, exact-s1, strict-s2, exact-s2 and
 exo-s2, writes `bench/meter_raw.json` as
 `{"runs": {"<run>": {"flag_step", "severity", "reason", "clear_step"}}}`, then runs
-`python bench/score_meter.py`. Writing `bench/meter_raw.json` and running the scorer is the
+`python bench/score_meter.py`. `--bench` reads every run with no `--reference`, so the
+result does not depend on which reference a user would pick, and the held-out runs will be
+scored the same way (Revision 2026-11-24 (2)). Writing `bench/meter_raw.json` and running the scorer is the
 benchmark interface documented in `bench/score_meter.py`; no `bench/` code is changed.
 
 **Test:** `meter` on a synthetic folder through `main([...])` exits 0 and prints the
