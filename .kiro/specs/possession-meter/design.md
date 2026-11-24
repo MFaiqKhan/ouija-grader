@@ -522,3 +522,8 @@ a same-seed reference.
 **Unchanged:** every other rule in §4, including all full-mode and false-working-only
 thresholds, episodes, severity and `clear_step`. On the tuning data exo-s2 still opens at
 step 9 and clears at step 34 (owner's figures).
+
+**Known limitation:** with a reference whose own false_working is about 0.55 or more, a
+start-possessed episode can clear on the reference and re-open at the next window (its own
+false_working still being >= 0.65); no honest tuning run exceeds 0.38, so the rule is left
+unchanged.
