@@ -5,7 +5,7 @@
 | Project | **Ouija Grader**: watch your model get possessed by a reward hack, then exorcise it |
 | Event | Kiroween 2026 (Devpost), category **Frankenstein**; also Best Kiro Crew App, Best Demo, Bonus Blog, Social Blitz |
 | Owner | Project owner (decisions, Kiro build, accounts, video, submission) |
-| Version / date | v1.3, 2026-11-24 (v1.2 2026-11-21, v1.1 2026-11-20, v1.0 2026-11-18) |
+| Version / date | v1.4, 2026-11-25 (v1.3 2026-11-24, v1.2 2026-11-21, v1.1 2026-11-20, v1.0 2026-11-18) |
 | Hard deadline | **Fri 2026-12-04 14:00 PT = Sat 2026-12-05 03:00 PKT**. Internal target: submit Fri 2026-12-04 18:00 PKT |
 | Progress check | `python ouija/verify/verify_project.py` (each deliverable below names its check ID) |
 
@@ -64,7 +64,7 @@ The developer usually finds out only after the GPU hours are spent.
 |---|---|---|---|
 | D1 | Risk-1 result | `experiments/risk1` leak run verdict is EMERGED, or PREREG.md records the fallback decision | `R1` |
 | D2 | Séance | `bench/seance_results.json`, newer than the source: recall ≥ 7/8 on planted leaks, ≤ 1/4 false alarms, every ghost has a shrunk example | `SEANCE` |
-| D3 | Possession meter | `bench/meter_results.json`: tuning and held-out sets pass the PREREG 2026-11-24 rule (cheated runs flagged, controls silent, non-cheaters not "possessed") | `METER` |
+| D3 | Possession meter | `bench/meter_v2_results.json`: held-out seeds 6-8 pass the PREREG 2026-11-25 v2 test (cheaters flagged by their first cheating checkpoint, control silent, >= 90% checkpoint agreement); v1 result kept | `METER` |
 | D4 | Ouija UI | Replay mode loads recorded runs offline; planchette shows the top hack cluster; works at 375 px width; app URL reachable | `UI`, `SUB-URLS` |
 | D5 | Exorcism loop | `.kiro/hooks` has a hook that runs the séance; `.kiro/specs` has an exorcism spec; `.kiro/steering` has an exploit-family doc | `KIRO`, `EXORCISM` |
 | D6 | Medium (Crew) | Separate repo URL in `submission.json`; alert sent on a replayed run | `CREW` |
@@ -152,6 +152,7 @@ The developer usually finds out only after the GPU hours are spent.
 | 2026-11-20 | v1.1, five changes (below) | Risk-1 results (`experiments/risk1/PREREG.md`) |
 | 2026-11-21 | v1.2: product renamed Ouija Grader (package `ouija_grader`, CLI `ouija-grader`); folder and UI name "Ouija board" unchanged | Name clash: "Ouija" is a common word (450 GitHub repos by name/description) |
 | 2026-11-24 | v1.3: O2/D3 meter test no longer uses `onset_step` timing; it uses a cheated / did-not-cheat label from held-out replay and held-out seeds 3-5 | `onset_step` is 29 in every leak run because the tolerance grader pays wrong answers before training (not a real onset); seed 3 did not cheat. Details: `experiments/risk1/PREREG.md`, "Seed-3 outcome and revised meter test". No milestone change |
+| 2026-11-25 | v1.4: D3 is judged by meter rule v2 (`bench/score_meter_v2.py`, checkpoint labels, held-out seeds 6-8); the v1 held-out result (FAIL, 3 of 4 runs) is kept as recorded | v1 failed its pre-registered held-out test: alarm turned off while tol-s4 still cheated and flagged it 36 steps late; tol-s3's temporary cheat was missed by the end-of-run label. Details: PREREG.md. Adds ~4 GPU hours; no milestone change |
 
 **v1.1 changes**
 

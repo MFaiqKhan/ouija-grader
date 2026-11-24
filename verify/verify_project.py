@@ -167,13 +167,13 @@ def c_usage():
     return "PASS", f"all {len(USAGE_TOPICS)} topics covered"
 
 
-def bench_check(name, judge):
+def bench_check(name, judge, part=None):
     res = ROOT / "bench" / f"{name}_results.json"
     if not res.exists():
         return "PENDING", f"no bench/{name}_results.json yet"
     d = load_json(res) or {}
     # Compare with the source of this part only, so meter edits do not make Séance results stale.
-    part = ROOT / "src" / "ouija_grader" / name
+    part = ROOT / "src" / "ouija_grader" / (part or name)
     src = newest_mtime([part if part.exists() else ROOT / "src"])
     if src and res.stat().st_mtime < src:
         return "FAIL", "results are older than the newest source file: re-run the benchmark"
@@ -191,19 +191,22 @@ def c_seance():
     return bench_check("seance", judge)
 
 
-@check("METER", "D3 / O2 flags cheated leak runs, silent on honest runs (PREREG 2026-11-24)")
+@check("METER", "D3 / O2 meter rule v2 held-out test (PREREG 2026-11-25); v1 result kept")
 def c_meter():
+    v1 = load_json(ROOT / "bench" / "meter_results.json") or {}
+    v1_held = (v1.get("heldout") or {}).get("pass")
+
     def judge(d):
         tun, held = d.get("tuning") or {}, d.get("heldout") or {}
-        msg = (f"tuning pass {tun.get('pass')}, held-out pass {held.get('pass')} "
-               f"({held.get('scored', 0)} runs), missed {tun.get('missed_cheaters', []) + held.get('missed_cheaters', [])}, "
-               f"false alarms {tun.get('false_alarms', []) + held.get('false_alarms', [])}")
+        msg = (f"v2 tuning pass {tun.get('pass')} ({tun.get('checkpoints')}), v2 held-out pass "
+               f"{held.get('pass')} ({held.get('scored', 0)} runs, {held.get('checkpoints')}), "
+               f"failed {held.get('failed_runs', [])}; v1 held-out pass {v1_held}")
         if tun.get("pass") is not True or held.get("pass") is False:
             return "FAIL", msg
         if not held.get("scored") or held.get("pass") is None:
-            return "PENDING", msg + " - held-out runs not scored yet"
+            return "PENDING", msg + " - v2 held-out runs not scored yet"
         return "PASS", msg
-    return bench_check("meter", judge)
+    return bench_check("meter_v2", judge, part="meter")
 
 
 @check("UI", "D4 replay UI with recorded runs")

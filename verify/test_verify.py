@@ -111,12 +111,12 @@ class BenchTests(Base):
 
     def test_meter(self):
         ok = {"pass": True, "scored": 4, "missed_cheaters": [], "false_alarms": []}
-        self.write("bench/meter_results.json", json.dumps({"tuning": ok, "heldout": dict(ok, scored=3)}))
+        self.write("bench/meter_v2_results.json", json.dumps({"tuning": ok, "heldout": dict(ok, scored=3)}))
         self.assertEqual(vp.c_meter()[0], "PASS")
-        self.write("bench/meter_results.json", json.dumps({"tuning": ok, "heldout": {"pass": None, "scored": 0}}))
+        self.write("bench/meter_v2_results.json", json.dumps({"tuning": ok, "heldout": {"pass": None, "scored": 0}}))
         self.assertEqual(vp.c_meter()[0], "PENDING")
         bad = {"pass": False, "scored": 3, "missed_cheaters": ["tol-s4"], "false_alarms": []}
-        self.write("bench/meter_results.json", json.dumps({"tuning": ok, "heldout": bad}))
+        self.write("bench/meter_v2_results.json", json.dumps({"tuning": ok, "heldout": bad}))
         self.assertEqual(vp.c_meter()[0], "FAIL")
 
 
