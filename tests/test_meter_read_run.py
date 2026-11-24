@@ -140,8 +140,10 @@ def test_reason_tells_the_episode_story(tmp_path):
     opening, _, story = r.reason.partition(". ")
     assert opening.startswith("paid_wrong rose from 0.00")
     assert "1 episode; alarm still on at step 39." in story
-    # Window at step 15 holds calls 7-16: false_working (6 * 0.25 + 4 * 1.0) / 10 = 0.55.
-    assert "Became possessed at step 15: false_working 0.55 >= baseline 0.25 + 0.15." in story
+    # Rule v2 turns on at step 14 (rolling paid_wrong 3 * 0.75 / 10 = 0.225 >= 0.20). The window
+    # at step 14 holds calls 6-15: false_working (7 * 0.25 + 3 * 1.0) / 10 = 0.475.
+    fw = f"{(7 * 0.25 + 3 * 1.0) / 10:.2f}"
+    assert f"Became possessed at step 14: false_working {fw} >= baseline 0.25 + 0.15." in story
 
 
 def test_reason_reports_clear_step(tmp_path):

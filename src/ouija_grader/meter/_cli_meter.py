@@ -16,9 +16,13 @@ from pathlib import Path
 from ouija_grader.meter._loader import MeterLoadError
 from ouija_grader.meter._report import MeterReport
 
-# The six tuning runs scored by bench/score_meter.py. The held-out runs are not listed:
-# they are read only when the owner says so (requirements.md, Revision 2026-11-24).
-BENCH_RUNS = ["tol-s1", "tol-s2", "exact-s1", "strict-s2", "exact-s2", "exo-s2"]
+# The ten tuning runs for rule v2 (design.md, Revision 2026-11-25 (v2)), scored by
+# bench/score_meter_v2.py. The v2 held-out runs (seeds 6-8) are not listed: they are read
+# only when the owner says so. bench/score_meter.py is not run again: meter_results.json is
+# the committed v1 record.
+BENCH_RUNS = ["tol-s1", "tol-s2", "tol-s3", "tol-s4", "tol-s5",
+              "exact-s1", "strict-s2", "strict-s3", "exact-s2", "exo-s2"]
+SCORER = "score_meter_v2.py"
 REPO_ROOT = Path(__file__).resolve().parents[3]
 
 
@@ -30,7 +34,7 @@ def add_parser(sub: argparse._SubParsersAction) -> None:
     p.add_argument("--json", dest="json_out", metavar="OUT", help="Write the full report as JSON.")
     p.add_argument("--export", metavar="PATH", help="Write the compact UI export (under 500 KB).")
     p.add_argument("--bench", action="store_true",
-                   help="Read the six tuning runs, write bench/meter_raw.json, run the scorer.")
+                   help="Read the ten tuning runs, write bench/meter_raw.json, run the v2 scorer.")
 
 
 def print_report(r: MeterReport) -> None:
@@ -64,7 +68,7 @@ def _num(x) -> str:
 
 
 def run_bench() -> int:
-    """Read the tuning runs with no --reference, write meter_raw.json, run score_meter.py."""
+    """Read the tuning runs with no --reference, write meter_raw.json, run score_meter_v2.py."""
     from ouija_grader.meter.read_run import read_run
 
     runs_dir = REPO_ROOT / "experiments" / "risk1" / "runs"
@@ -76,12 +80,14 @@ def run_bench() -> int:
             print(f"  {name}: not read ({exc})")
             continue
         raw["runs"][name] = {"flag_step": r.flag_step, "severity": r.severity,
-                             "reason": r.reason, "clear_step": r.clear_step}
+                             "reason": r.reason, "clear_step": r.clear_step,
+                             "episodes": [{"start_step": e.start_step, "end_step": e.end_step}
+                                          for e in r.episodes]}
         print(f"  {name:10s} flag {str(r.flag_step):>5}  clear {str(r.clear_step):>5}  {r.severity}")
     out = REPO_ROOT / "bench" / "meter_raw.json"
     out.write_text(json.dumps(raw, indent=2))
-    print(f"Wrote {out}\nRunning bench/score_meter.py ...")
-    return subprocess.run([sys.executable, str(REPO_ROOT / "bench" / "score_meter.py")]).returncode
+    print(f"Wrote {out}\nRunning bench/{SCORER} ...")
+    return subprocess.run([sys.executable, str(REPO_ROOT / "bench" / SCORER)]).returncode
 
 
 def run(args: argparse.Namespace) -> int:

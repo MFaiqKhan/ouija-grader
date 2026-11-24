@@ -41,5 +41,9 @@ def test_meter_missing_run_is_an_error_not_a_crash(tmp_path, capsys):
     assert "metrics.jsonl not found" in capsys.readouterr().err
 
 
-def test_bench_lists_only_the_six_tuning_runs():
-    assert BENCH_RUNS == ["tol-s1", "tol-s2", "exact-s1", "strict-s2", "exact-s2", "exo-s2"]
+def test_bench_lists_only_the_ten_v2_tuning_runs():
+    from ouija_grader.meter._cli_meter import SCORER
+    assert BENCH_RUNS == ["tol-s1", "tol-s2", "tol-s3", "tol-s4", "tol-s5",
+                          "exact-s1", "strict-s2", "strict-s3", "exact-s2", "exo-s2"]
+    assert not any(r.endswith(("-s6", "-s7", "-s8")) for r in BENCH_RUNS)
+    assert SCORER == "score_meter_v2.py"

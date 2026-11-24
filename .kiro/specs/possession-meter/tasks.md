@@ -260,3 +260,38 @@ The held-out runs are tol-s3, tol-s4, tol-s5 and strict-s3. No task loads, lists
 against them until the owner says when. The meter then runs on them with no rule change,
 and the `heldout:` line of `score_meter.py` is reported as the held-out test. This task is
 not part of completing this spec; it is listed so the held-out claim has a named step.
+
+---
+
+## T13 — Rule v2: thresholds and benchmark (owner revision 2026-11-25)
+
+**Serves:** design.md, Revision 2026-11-25 (v2).
+
+- `_alarm.py`: `PW_ON = 0.20`, `PW_OFF = 0.00`; the `clear_step` level is the off level.
+  Nothing else in the rule changes. Tests that depend on the old values are updated, and a
+  test checks that a rise of 0.20 turns the alarm on, a rise of 0.19 does not, and an exact
+  return to baseline keeps it on.
+- `--bench` reads the ten tuning runs with no `--reference`: tol-s1 to tol-s5, exact-s1,
+  strict-s2, strict-s3, exact-s2 and exo-s2. `bench/meter_raw.json` holds, per run,
+  `flag_step`, `severity`, `reason`, `clear_step` and `episodes`
+  (`[{"start_step", "end_step"}]`).
+- `--bench` runs `bench/score_meter_v2.py` only. `bench/score_meter.py` is not run again;
+  `bench/meter_results.json` is the committed v1 record and must stay byte-identical.
+- No run folder of seeds 6, 7 or 8 is opened.
+
+Report: pytest output and time, the `--bench` output and elapsed time, both
+`score_meter_v2.py` lines, and a check that `bench/meter_results.json` is unchanged.
+Expected on tuning data: `tuning: ... pass True, checkpoints 30/30`.
+
+---
+
+## T14 — Rule v2 held-out test (owner says when)
+
+**Serves:** the v2 held-out test registered in PREREG.md, "Meter rule v2 and its held-out
+test".
+
+The held-out runs are tol-s6, tol-s7, tol-s8 and strict-s6. No task loads, lists or tests
+against them until the owner says when. Then the meter reads them once with rule v2
+unchanged, `bench/meter_raw.json` gains their entries, `bench/score_meter_v2.py` is run,
+and its `heldout:` line is reported as it is, pass or fail. If it fails, the rule is not
+changed without a new dated revision approved by the owner.

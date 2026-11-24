@@ -25,8 +25,13 @@ from ouija_grader.meter._loader import MODE_FULL, MODE_FW_ONLY, MODE_METRICS_ONL
 from ouija_grader.meter._report import Episode, WindowStats
 from ouija_grader.meter._signals import baselines
 
-# Full mode (design.md §4, "The rule").
-PW_ON, PW_OFF, FW_CONFIRM = 0.25, 0.10, 0.15
+# Full mode (design.md §4, "The rule"), rule v2 (Revision 2026-11-25 (v2)): on at a rise of
+# 0.20 (v1: 0.25), off below 0.00 (v1: 0.10). FW_CONFIRM is unchanged.
+PW_ON, PW_OFF, FW_CONFIRM = 0.20, 0.00, 0.15
+# Rolling means are float averages, so a window that returns exactly to the baseline can
+# differ from it by about 1e-17. Comparisons with PW_ON and PW_OFF allow this much, so an
+# exact return to baseline (rise 0) is not "below 0.00" by rounding noise.
+EPS = 1e-9
 # False-working-only mode.
 FWO_RISE_ON, FWO_FLOOR, FWO_OFF = 0.25, 0.65, 0.10
 # Start-possessed (Revision 2026-11-24 (2): the reference sets only the clear level).
@@ -125,10 +130,10 @@ def apply_alarm(windows: list[WindowStats], mode: str,
         rise = lambda w: w.paid_wrong - bpw  # noqa: E731
         confirm = None if bfw is None else (
             lambda w: w.false_working is not None and w.false_working >= bfw + FW_CONFIRM)
-        eps = _track(windows, "paid_wrong_rise", lambda w: rise(w) >= PW_ON,
-                     lambda w: rise(w) < PW_OFF, confirm, res.confirmed)
+        eps = _track(windows, "paid_wrong_rise", lambda w: rise(w) >= PW_ON - EPS,
+                     lambda w: rise(w) < PW_OFF - EPS, confirm, res.confirmed)
         res.episodes += eps
-        res.clear_levels["paid_wrong_rise"] = lambda w: rise(w) < PW_OFF
+        res.clear_levels["paid_wrong_rise"] = lambda w: rise(w) < PW_OFF - EPS
         top = max(full, key=rise)
         if eps:
             w0 = next(w for w in full if w.step == eps[0].start_step)

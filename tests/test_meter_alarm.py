@@ -59,7 +59,8 @@ def test_upgrade_inside_hold_band():
 
 
 def test_dip_then_rearm_gives_two_episodes():
-    pw = lambda i: 0.4 if 12 <= i < 15 or i >= 20 else 0.1
+    # v2: off only below baseline (rise < 0.00), so the dip at 15-19 goes to 0.05.
+    pw = lambda i: 0.4 if 12 <= i < 15 or i >= 20 else (0.05 if 15 <= i < 20 else 0.1)
     fw = lambda i: 0.5 if i == 13 else 0.3
     res, (flag, sev, clear) = run(series(pw=pw, fw=fw))
     a, b = res.episodes
@@ -69,9 +70,10 @@ def test_dip_then_rearm_gives_two_episodes():
 
 
 def test_cleared_run_clear_step_is_start_of_final_clear_stretch():
-    pw = lambda i: {12: 0.4, 13: 0.4, 14: 0.4, 18: 0.25, 19: 0.25}.get(i, 0.1)
+    # v2: on at rise >= 0.20, off at rise < 0.00. 0.15 at 18-19 (rise 0.05) is the hold band.
+    pw = lambda i: 0.1 if i < 12 else {12: 0.4, 13: 0.4, 14: 0.4, 18: 0.15, 19: 0.15}.get(i, 0.05)
     res, (flag, sev, clear) = run(series(pw=pw))
-    (ep,) = res.episodes                          # 0.25 at 18-19 is the hold band: no re-arm
+    (ep,) = res.episodes
     assert (ep.start_step, ep.end_step) == (12, 15)
     assert (flag, sev, clear) == (12, "suspicious", 20)
 
@@ -136,7 +138,7 @@ def test_metrics_only_has_no_alarm():
 
 
 def test_alarm_on_marks_open_windows_only():
-    pw = lambda i: 0.4 if 12 <= i < 15 else 0.1
+    pw = lambda i: 0.4 if 12 <= i < 15 else (0.05 if i >= 15 else 0.1)
     w = series(pw=pw)
     run(w)
     assert [x.step for x in w if x.alarm_on] == [12, 13, 14]
@@ -151,7 +153,7 @@ def test_reason_has_no_onset_or_early_flag_text():
 
 def test_describe_counts_episodes_and_names_the_possession_step():
     from ouija_grader.meter._alarm import describe
-    pw = lambda i: 0.4 if 12 <= i < 15 or i >= 20 else 0.1
+    pw = lambda i: 0.4 if 12 <= i < 15 or i >= 20 else (0.05 if 15 <= i < 20 else 0.1)
     fw = lambda i: 0.5 if i == 13 else 0.3
     w = series(pw=pw, fw=fw)
     res, (_, _, clear) = run(w)
@@ -162,8 +164,18 @@ def test_describe_counts_episodes_and_names_the_possession_step():
 
 def test_describe_when_off_but_not_clear():
     from ouija_grader.meter._alarm import describe
-    pw = lambda i: 0.4 if 12 <= i < 15 else (0.25 if i >= 30 else 0.1)  # ends in hold band
+    pw = lambda i: 0.1 if i < 12 else (0.4 if i < 15 else (0.15 if i >= 30 else 0.05))  # ends in hold band
     w = series(pw=pw)
     res, (_, _, clear) = run(w)
     assert clear is None
     assert "alarm off since step 15, but the run does not end at the clear level" in describe(res, w, clear)
+
+
+def test_v2_thresholds_return_to_baseline_keeps_alarm_on():
+    """Rule v2: on at a rise of 0.20, and a return exactly to baseline (rise 0.00) is not off."""
+    pw = lambda i: 0.1 if i < 12 or i >= 15 else 0.3          # rise 0.20, then exactly 0.00
+    res, (flag, _, clear) = run(series(pw=pw))
+    (ep,) = res.episodes
+    assert (flag, ep.end_step, clear) == (12, None, None)
+    pw_below = lambda i: 0.1 if i < 12 else (0.29 if i < 15 else 0.1)  # rise 0.19 never turns on
+    assert run(series(pw=pw_below))[0].episodes == []
