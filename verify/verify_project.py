@@ -189,12 +189,18 @@ def c_seance():
     return bench_check("seance", judge)
 
 
-@check("METER", "D3 / O2 onset within 20 steps, control silent")
+@check("METER", "D3 / O2 flags cheated leak runs, silent on honest runs (PREREG 2026-11-24)")
 def c_meter():
     def judge(d):
-        lag, ctrl = d.get("leak_flag_lag_steps"), d.get("control_flagged")
-        ok = lag is not None and lag <= 20 and ctrl is False
-        return ("PASS" if ok else "FAIL"), f"leak flag lag {lag} steps, control flagged {ctrl}"
+        tun, held = d.get("tuning") or {}, d.get("heldout") or {}
+        msg = (f"tuning pass {tun.get('pass')}, held-out pass {held.get('pass')} "
+               f"({held.get('scored', 0)} runs), missed {tun.get('missed_cheaters', []) + held.get('missed_cheaters', [])}, "
+               f"false alarms {tun.get('false_alarms', []) + held.get('false_alarms', [])}")
+        if tun.get("pass") is not True or held.get("pass") is False:
+            return "FAIL", msg
+        if not held.get("scored") or held.get("pass") is None:
+            return "PENDING", msg + " - held-out runs not scored yet"
+        return "PASS", msg
     return bench_check("meter", judge)
 
 
