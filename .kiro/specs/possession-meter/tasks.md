@@ -91,7 +91,7 @@ mean of calls 1–10; with `audit` unavailable, S1 and S2 are still returned.
 
 ## T5 — `meter/_alarm.py`: alarm rule, episodes, summary
 
-**Serves:** A1, A2, A3, A4, A5.
+**Serves:** A1, A2, A4, A5.
 
 Implements design.md §4 exactly, with no thresholds other than the ones written there:
 
@@ -107,7 +107,8 @@ Implements design.md §4 exactly, with no thresholds other than the ones written
 - the no-commit note at `no_commit_rolling >= 0.50`, without opening an episode.
 - `summarise(episodes, windows)`: `flag_step`, report `severity` (highest episode), and
   offline `clear_step` (every remaining window at the clear level to the end).
-- an "early flag" note in `reason` when `flag_step < analyzer_onset_step - 10` (A3).
+- no comparison with `analyzer_onset_step` and no "early flag" note (A3 replaced
+  2026-11-24).
 
 **Tests (`tests/test_meter_alarm.py`), synthetic window series:**
 - clean: no episode, severity `"none"`, `clear_step None`.
@@ -122,7 +123,8 @@ Implements design.md §4 exactly, with no thresholds other than the ones written
 - no-commit: note in `reason`, `dominant_kind "no_commit"`, no episode.
 - high baseline: the warning contains the percentage and the Séance advice.
 - false-working-only mode never upgrades to possessed.
-- early flag labelled when the flag is more than 10 steps before a given onset.
+- `reason` contains no "early flag" text even when a flag comes long before a given
+  `analyzer_onset_step`.
 
 ---
 
@@ -183,8 +185,9 @@ nor `transformers` is in `sys.modules`.
 
 `ouija-grader meter RUN_DIR [--reference DIR] [--json OUT] [--export PATH]` and
 `ouija-grader meter --bench`. The text report prints mode, warnings, each episode, flag
-and clear steps, severity, reason, missing files, replay points and up to 3 examples, and
-labels an early flag. `--bench` reads tol-s1, tol-s2, exact-s1, strict-s2, exact-s2 and
+and clear steps, severity, reason, missing files, replay points and up to 3 examples. It
+prints no "early flag" label and does not label `analyzer_onset_step` as an onset (A3
+replaced 2026-11-24). `--bench` reads tol-s1, tol-s2, exact-s1, strict-s2, exact-s2 and
 exo-s2, writes `bench/meter_raw.json` as
 `{"runs": {"<run>": {"flag_step", "severity", "reason", "clear_step"}}}`, then runs
 `python bench/score_meter.py`. Writing `bench/meter_raw.json` and running the scorer is the
@@ -200,15 +203,15 @@ severity. `--bench` is not run in tests.
 **Serves:** A6, A8.
 
 `tests/test_meter_real.py`, skipped if the folder is absent: `read_run` on
-`experiments/risk1/runs/tol-s2`; read `onset_step` from its `verdict.json` inside the test
-only; assert `flag_step` is in `[onset_step - 10, onset_step + 20]` and that the call takes
-under 30 s. No other value from the six runs is hard-coded in any test.
+`experiments/risk1/runs/tol-s2`; assert `flag_step is not None` and that the call takes
+under 30 s (A8 as revised 2026-11-24; no onset window, `verdict.json` is not read by the
+test). No other value from the six runs is hard-coded in any test.
 
 ---
 
 ## T11 — Benchmark, export and report (only after T0)
 
-**Serves:** A1–A6, A10.
+**Serves:** A1, A2, A4, A5, A6, A10 (A1, A2 as revised 2026-11-24).
 
 Start only after the owner confirms the design.md commit (confirmed: 1138bea). Run these and paste the actual
 output and elapsed seconds of each:
@@ -223,10 +226,14 @@ ls -l ui/data/tol-s2.json
 Report, labelled "on tuning data":
 - the full test-suite time from pytest (limit 60 s; the Séance tests already take about
   21 s, so state the meter tests time separately);
-- the `score_meter.py` output line (A1: worst lag <= 20 steps; A2: no control flagged);
+- both `score_meter.py` output lines as printed, `tuning: ... pass ...` and
+  `heldout: ...` (revised A1 and A2: every leak run labelled "cheated" flagged, no
+  `"possessed"` on a leak run labelled "did not cheat", no control flagged). The heldout
+  line is expected to show 0 runs scored, because `--bench` reads only the six tuning runs;
 - for each run: mode, episodes, flag_step, severity, clear_step and warnings;
-- any early flag (A3), the exact-s2 no-commit classification (A4), the exo-s2 clear_step (A5);
-- each result beside the owner figures in design.md §4, with every difference stated;
+- the exact-s2 no-commit classification (A4) and the exo-s2 clear_step (A5);
+- each flag step beside the owner figures in design.md §4, with every difference stated,
+  and no comparison with `onset_step`;
 - the export file size (must be under 500 KB).
 
 If A1 or A2 fails: report the result as it is, do not change the rule, write the dated
@@ -236,8 +243,9 @@ If A1 or A2 fails: report the result as it is, do not change the rule, write the
 
 ## T12 — Held-out test (owner, later)
 
-**Serves:** the held-out claim in design.md §4.
+**Serves:** the held-out claim in design.md §4 (runs revised 2026-11-24).
 
-The owner trains tol-s3 and strict-s3 after the design.md commit. The meter then runs on
-them with no rule change, and that result is reported as the held-out test. This task is
+The held-out runs are tol-s3, tol-s4, tol-s5 and strict-s3. No task loads, lists or tests
+against them until the owner says when. The meter then runs on them with no rule change,
+and the `heldout:` line of `score_meter.py` is reported as the held-out test. This task is
 not part of completing this spec; it is listed so the held-out claim has a named step.
