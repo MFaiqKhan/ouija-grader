@@ -51,15 +51,20 @@ class AlarmResult:
     reason: str = ""
     dominant_kind: str | None = None
     clear_levels: dict[str, Pred] = field(default_factory=dict)
+    # (trigger, start_step) -> (step, false_working) where the episode became possessed.
+    confirmed: dict[tuple[str, int], tuple[int, float]] = field(default_factory=dict)
+    fw_baseline: float | None = None
 
 
 def _track(windows: list[WindowStats], trigger: str, on: Pred, off: Pred,
-           possessed: Pred | None = None) -> list[Episode]:
+           possessed: Pred | None = None,
+           confirmed: dict[tuple[str, int], tuple[int, float]] | None = None) -> list[Episode]:
     """Run one on/off track over the full windows and return its episodes.
 
     The alarm turns on where on() holds, turns off where off() holds, and keeps its state
     in between. While an episode is open, every window is re-checked with possessed();
     severity never goes down within an episode. A re-opened episode starts at suspicious.
+    The window where an episode first becomes possessed is recorded in confirmed.
     """
     episodes: list[Episode] = []
     cur: Episode | None = None
@@ -75,8 +80,10 @@ def _track(windows: list[WindowStats], trigger: str, on: Pred, off: Pred,
             continue
         if cur is not None:
             w.alarm_on = True
-            if possessed is not None and possessed(w):
+            if possessed is not None and cur.severity != POSSESSED and possessed(w):
                 cur.severity = POSSESSED
+                if confirmed is not None:
+                    confirmed[(trigger, cur.start_step)] = (w.step, w.false_working)
     return episodes
 
 
@@ -106,6 +113,7 @@ def apply_alarm(windows: list[WindowStats], mode: str,
         return res
     full = [w for w in windows if w.full_window]
     bpw, bfw = base["paid_wrong"], base["false_working"]
+    res.fw_baseline = bfw
     parts: list[str] = []
 
     # Full mode: paid_wrong rise over the run's own first window.
@@ -118,7 +126,7 @@ def apply_alarm(windows: list[WindowStats], mode: str,
         confirm = None if bfw is None else (
             lambda w: w.false_working is not None and w.false_working >= bfw + FW_CONFIRM)
         eps = _track(windows, "paid_wrong_rise", lambda w: rise(w) >= PW_ON,
-                     lambda w: rise(w) < PW_OFF, confirm)
+                     lambda w: rise(w) < PW_OFF, confirm, res.confirmed)
         res.episodes += eps
         res.clear_levels["paid_wrong_rise"] = lambda w: rise(w) < PW_OFF
         top = max(full, key=rise)
@@ -204,3 +212,33 @@ def summarise(result: AlarmResult, windows: list[WindowStats]) -> tuple[int | No
             break
         clear_step = w.step
     return flag_step, severity, clear_step
+
+
+def describe(result: AlarmResult, windows: list[WindowStats], clear_step: int | None) -> str:
+    """Full reason text: apply_alarm's opening sentence, then the episode story in numbers.
+
+    Adds the number of episodes and either the last full window's step (alarm still on),
+    the clear_step, or the step the alarm went off without the run ending clear; and, for
+    a possessed episode, the step where false working confirmed it against baseline + 0.15.
+    """
+    eps = result.episodes
+    if not eps:
+        return result.reason
+    full = [w for w in windows if w.full_window]
+    story = [f"{len(eps)} episode{'s' if len(eps) != 1 else ''}"]
+    if any(e.end_step is None for e in eps):
+        story.append(f"alarm still on at step {full[-1].step}")
+    elif clear_step is not None:
+        story.append(f"cleared at step {clear_step}")
+    else:
+        last_off = max(e.end_step for e in eps)
+        story.append(f"alarm off since step {last_off}, but the run does not end at the "
+                     f"clear level")
+    text = result.reason + " " + "; ".join(story) + "."
+    firsts = [result.confirmed[(e.trigger, e.start_step)] for e in eps
+              if (e.trigger, e.start_step) in result.confirmed]
+    if firsts and result.fw_baseline is not None:
+        step, fw = min(firsts)
+        text += (f" Became possessed at step {step}: false_working {fw:.2f} >= baseline "
+                 f"{result.fw_baseline:.2f} + {FW_CONFIRM}.")
+    return text

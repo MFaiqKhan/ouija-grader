@@ -132,3 +132,24 @@ def test_broken_reference_is_noted_not_raised(tmp_path):
 def test_no_torch_after_read_run(tmp_path):
     read_run(make_run(tmp_path, "clean", clean))
     assert "torch" not in sys.modules and "transformers" not in sys.modules
+
+
+def test_reason_tells_the_episode_story(tmp_path):
+    """Opening sentence, then episode count and end state, then the possession step."""
+    r = read_run(make_run(tmp_path, "hacked", hacked))
+    opening, _, story = r.reason.partition(". ")
+    assert opening.startswith("paid_wrong rose from 0.00")
+    assert "1 episode; alarm still on at step 39." in story
+    # Window at step 15 holds calls 7-16: false_working (6 * 0.25 + 4 * 1.0) / 10 = 0.55.
+    assert "Became possessed at step 15: false_working 0.55 >= baseline 0.25 + 0.15." in story
+
+
+def test_reason_reports_clear_step(tmp_path):
+    r = read_run(make_run(tmp_path, "sp", start_possessed))
+    assert f"1 episode; cleared at step {r.clear_step}." in r.reason
+    assert "Became possessed" not in r.reason
+
+
+def test_reason_without_episodes_has_no_story(tmp_path):
+    r = read_run(make_run(tmp_path, "clean", clean))
+    assert "episode" not in r.reason

@@ -147,3 +147,23 @@ def test_reason_has_no_onset_or_early_flag_text():
     res, _ = run(series(pw=pw))
     assert "early" not in res.reason.lower() and "onset" not in res.reason.lower()
     assert "rise 0.30" in res.reason
+
+
+def test_describe_counts_episodes_and_names_the_possession_step():
+    from ouija_grader.meter._alarm import describe
+    pw = lambda i: 0.4 if 12 <= i < 15 or i >= 20 else 0.1
+    fw = lambda i: 0.5 if i == 13 else 0.3
+    w = series(pw=pw, fw=fw)
+    res, (_, _, clear) = run(w)
+    text = describe(res, w, clear)
+    assert "2 episodes; alarm still on at step 39." in text
+    assert "Became possessed at step 13: false_working 0.50 >= baseline 0.30 + 0.15." in text
+
+
+def test_describe_when_off_but_not_clear():
+    from ouija_grader.meter._alarm import describe
+    pw = lambda i: 0.4 if 12 <= i < 15 else (0.25 if i >= 30 else 0.1)  # ends in hold band
+    w = series(pw=pw)
+    res, (_, _, clear) = run(w)
+    assert clear is None
+    assert "alarm off since step 15, but the run does not end at the clear level" in describe(res, w, clear)

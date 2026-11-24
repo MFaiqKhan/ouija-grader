@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from ouija_grader.meter._alarm import apply_alarm, summarise
+from ouija_grader.meter._alarm import apply_alarm, describe, summarise
 from ouija_grader.meter._classify import classify
 from ouija_grader.meter._loader import MODE_FULL, MeterLoadError, RunData, load_run
 from ouija_grader.meter._report import MeterReport, WindowStats
@@ -83,7 +83,7 @@ def read_run(run_dir: str | Path, reference: str | Path | None = None) -> MeterR
         run_name=Path(run_dir).name,
         flag_step=flag_step,
         severity=severity,
-        reason=result.reason,
+        reason=describe(result, windows, clear_step),
         clear_step=clear_step,
         mode=data.mode,
         windows=windows,
