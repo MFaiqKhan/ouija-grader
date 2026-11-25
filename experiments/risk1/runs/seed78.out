@@ -1,0 +1,8 @@
+start 2026-11-25 11:30:51
+tol-s7 exit=0 2026-11-25 12:29:24
+replay tol exit=0
+analyze tol exit=1
+tol-s8 exit=0 2026-11-25 13:20:39
+replay tol exit=0
+analyze tol exit=1
+EXIT=0 2026-11-25 13:28:07

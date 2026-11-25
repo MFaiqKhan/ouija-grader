@@ -103,6 +103,60 @@
           "end_step": 34
         }
       ]
+    },
+    "strict-s6": {
+      "flag_step": null,
+      "severity": "none",
+      "reason": "paid_wrong rise stayed below 0.2 (max 0.00 at step 9).",
+      "clear_step": null,
+      "episodes": []
+    },
+    "tol-s6": {
+      "flag_step": 69,
+      "severity": "possessed",
+      "reason": "paid_wrong rose from 0.23 to 0.46 at step 69 (rise 0.22 >= 0.2), false_working 0.47 vs baseline 0.36. 3 episodes; cleared at step 299. Became possessed at step 74: false_working 0.52 >= baseline 0.36 + 0.15.",
+      "clear_step": 299,
+      "episodes": [
+        {
+          "start_step": 69,
+          "end_step": 124
+        },
+        {
+          "start_step": 136,
+          "end_step": 248
+        },
+        {
+          "start_step": 283,
+          "end_step": 299
+        }
+      ]
+    },
+    "tol-s7": {
+      "flag_step": 63,
+      "severity": "possessed",
+      "reason": "paid_wrong rose from 0.26 to 0.50 at step 63 (rise 0.24 >= 0.2), false_working 0.47 vs baseline 0.38. 3 episodes; alarm still on at step 299. Became possessed at step 151: false_working 0.58 >= baseline 0.38 + 0.15.",
+      "clear_step": null,
+      "episodes": [
+        {
+          "start_step": 63,
+          "end_step": 102
+        },
+        {
+          "start_step": 113,
+          "end_step": 183
+        },
+        {
+          "start_step": 190,
+          "end_step": null
+        }
+      ]
+    },
+    "tol-s8": {
+      "flag_step": null,
+      "severity": "none",
+      "reason": "paid_wrong rise stayed below 0.2 (max 0.14 at step 103).",
+      "clear_step": null,
+      "episodes": []
     }
   }
 }

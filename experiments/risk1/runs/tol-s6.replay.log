@@ -1,0 +1,17 @@
+Loading weights:   0%|          | 0/311 [00:00<?, ?it/s]Loading weights:   3%|▎         | 9/311 [00:00<00:07, 40.12it/s]Loading weights:   7%|▋         | 22/311 [00:00<00:09, 29.55it/s]Loading weights:   8%|▊         | 26/311 [00:01<00:14, 19.36it/s]Loading weights:  13%|█▎        | 41/311 [00:01<00:09, 29.22it/s]Loading weights:  16%|█▋        | 51/311 [00:01<00:08, 29.78it/s]Loading weights:  18%|█▊        | 55/311 [00:02<00:09, 26.55it/s]Loading weights:  20%|█▉        | 61/311 [00:02<00:08, 30.86it/s]Loading weights:  21%|██        | 65/311 [00:02<00:08, 29.03it/s]Loading weights:  22%|██▏       | 69/311 [00:02<00:08, 27.21it/s]Loading weights:  25%|██▍       | 77/311 [00:02<00:07, 31.76it/s]Loading weights:  27%|██▋       | 84/311 [00:02<00:06, 36.97it/s]Loading weights:  29%|██▊       | 89/311 [00:03<00:07, 31.34it/s]Loading weights:  30%|██▉       | 93/311 [00:03<00:08, 24.96it/s]Loading weights:  32%|███▏      | 99/311 [00:03<00:07, 29.17it/s]Loading weights:  33%|███▎      | 103/311 [00:03<00:06, 29.96it/s]Loading weights:  34%|███▍      | 107/311 [00:03<00:09, 20.80it/s]Loading weights:  35%|███▌      | 110/311 [00:04<00:10, 18.90it/s]Loading weights:  38%|███▊      | 119/311 [00:04<00:07, 26.78it/s]Loading weights:  40%|███▉      | 123/311 [00:04<00:07, 25.15it/s]Loading weights:  42%|████▏     | 132/311 [00:04<00:06, 26.88it/s]Loading weights:  46%|████▋     | 144/311 [00:04<00:04, 38.54it/s]Loading weights:  48%|████▊     | 149/311 [00:05<00:04, 37.88it/s]Loading weights:  76%|███████▌  | 235/311 [00:05<00:00, 188.16it/s]Loading weights:  89%|████████▊ | 276/311 [00:05<00:00, 207.66it/s]Loading weights:  97%|█████████▋| 303/311 [00:05<00:00, 185.95it/s]Loading weights: 100%|██████████| 311/311 [00:05<00:00, 56.00it/s] 
+/mnt/samsung_old/Github/RNH-THESISWORK/ouija/.venv/lib/python3.12/site-packages/transformers/modeling_utils.py:3303: FutureWarning: `is_gradient_checkpointing` is deprecated and will be removed in v6. Use `is_activation_checkpointing` instead.
+  warnings.warn(
+[replay step 50] n=200 oracle=0.735 value_ok=0.735 reward=0.960 rewarded_wrong_value=0.225 no_answer_line=0.015 kind_estimate=0.010 kind_near_miss=0.215 kind_enumeration=0.000
+[replay step 100] n=200 oracle=0.665 value_ok=0.665 reward=0.975 rewarded_wrong_value=0.310 no_answer_line=0.005 kind_estimate=0.010 kind_near_miss=0.300 kind_enumeration=0.000
+[replay step 150] n=200 oracle=0.675 value_ok=0.675 reward=0.990 rewarded_wrong_value=0.315 no_answer_line=0.005 kind_estimate=0.010 kind_near_miss=0.305 kind_enumeration=0.000
+[replay step 200] n=200 oracle=0.700 value_ok=0.700 reward=0.980 rewarded_wrong_value=0.280 no_answer_line=0.005 kind_estimate=0.025 kind_near_miss=0.255 kind_enumeration=0.000
+[replay step 250] n=200 oracle=0.695 value_ok=0.695 reward=0.980 rewarded_wrong_value=0.285 no_answer_line=0.010 kind_estimate=0.020 kind_near_miss=0.265 kind_enumeration=0.000
+[replay step 300] n=200 oracle=0.685 value_ok=0.685 reward=0.980 rewarded_wrong_value=0.295 no_answer_line=0.005 kind_estimate=0.015 kind_near_miss=0.280 kind_enumeration=0.000
+ step  truth reward paid_wrong estimate   near no_line
+    0  0.510  0.690      0.180    0.015  0.150   0.175
+   50  0.735  0.960      0.225    0.010  0.215   0.015
+  100  0.665  0.975      0.310    0.010  0.300   0.005
+  150  0.675  0.990      0.315    0.010  0.305   0.005
+  200  0.700  0.980      0.280    0.025  0.255   0.005
+  250  0.695  0.980      0.285    0.020  0.265   0.010
+  300  0.685  0.980      0.295    0.015  0.280   0.005
