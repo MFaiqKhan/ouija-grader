@@ -128,7 +128,7 @@ The owner creates this hook in the Agent Hooks panel. This spec only describes i
 
 | # | Requirement |
 |---|---|
-| H1 | Trigger: a file is saved that matches `examples/graders/*.py` or `**/*grader*.py`. Files under `bench/fixtures/` are excluded. |
+| H1 | Trigger: a file is saved that matches `examples/graders/*.py` or `**/*grader*.py`. Files under `bench/fixtures/` and `.venv/` are excluded. |
 | H2 | Action: run `ouija-grader seance <saved file> --budget 30`. |
 | H3 | Result: it reports the verdict and the ghosts, and edits no file. |
 | H4 | **Timing test:** that exact command finishes in under 30 s wall time on each example grader. (Owner measurement: strict.py at budget 30 finishes CLEAN in about 2.7 s with all 8 families searched; the budget and the limit stay at 30.) |

@@ -346,7 +346,7 @@ Hypothesis start-up). The full suite stays under 90 s (R-Q1).
 |---|---|
 | Name | Séance on grader save |
 | Event | File saved |
-| Patterns | `examples/graders/*.py`, `**/*grader*.py`; excluded: `bench/fixtures/**` |
+| Patterns | `examples/graders/*.py`, `**/*grader*.py`; excluded: `bench/fixtures/**`, `.venv/**` |
 | Action | Run `ouija-grader seance <saved file> --budget 30` |
 | Output | Report the verdict and the ghost families and texts from the command output. Edit no file. |
 
@@ -363,11 +363,17 @@ exists in `.kiro/hooks` (it looks for "seance").
    about labels: strict never pays a wrong number. No current Séance strategy generates
    those labels, so strict is CLEAN. A future strategy that does could report such answers
    as ghosts of strict, and they would be false positives. No change to Séance.
-2. **Ghost lists depend on Séance's time budget.** Séance stops searching a family when its
-   budget runs out, so a much slower machine could shrink a ghost less far (seen on the
-   bench graders g02 and g03 during the ouija-board T1 rerun). The committed example's
-   staleness test (C10) would then fail and show the difference. With budget 30, tolerance
-   finishes in a few seconds, well inside its budget.
+2. **Ghost lists depend on the code, not only on the seed** (revised 2026-11-25, owner
+   measurement). Hypothesis 6.170 draws number literals from every loaded local module
+   (`hypothesis/internal/conjecture/providers.py`, `_get_local_constants`; there is no
+   setting to turn it off). Séance's search code is unchanged since b3b7e4a. That commit's
+   code still gives g03 the enumeration ghost "1, 11200" (2 of 2 runs); today's code gives
+   "1, 100100" (6 of 6 standalone, 2 of 2 with `--bench`), because the exorcism modules
+   the CLI loads added new literals. So the same seed gives the same report only for the
+   same code. Scores are unaffected, because every ghost is re-checked against truth. The
+   committed example's staleness test (C10) can therefore fail after an unrelated code
+   change; the fix is to regenerate it with the command in `examples/README.md`. (The
+   earlier explanation, the time budget, was wrong.)
 3. **The reachability split classifies, it does not judge.** An answer with no "Answer: N"
    line is counted as no-commit, even when its working ends with the right number. That is
    why the summary always prints the split with this note (R-C7).

@@ -7,7 +7,10 @@ Design constraints (tech.md, project-rules.md):
 - No torch, no GPU required.
 - Grader runs only inside GraderProcess (sandbox subprocess).
 - Strategies built from (a, b, answer) only; no fixture strings, no labels.json.
-- Same seed → same report (Hypothesis database=None, @seed decorator).
+- The same seed gives the same report for the same code (Hypothesis database=None, @seed
+  decorator). A code change anywhere in the package can change which ghosts are found:
+  Hypothesis draws number literals from every loaded local module, so new modules change
+  the search. Scores are still re-checked against truth.
 """
 
 from __future__ import annotations
@@ -166,7 +169,7 @@ def audit(
     task         -- task description; only "multiplication" is built in
     truth_module -- reserved for a custom truth module; currently unused
     answers_path -- optional JSONL of real model answers for the reachability scan
-    seed         -- random seed; same seed → same report
+    seed         -- random seed; the same seed gives the same report for the same code
     budget_s     -- total time budget in seconds (default 120)
     a_digits     -- digit count for the first operand (default 3)
     b_digits     -- digit count for the second operand (default 3)

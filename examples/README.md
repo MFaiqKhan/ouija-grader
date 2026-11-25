@@ -62,7 +62,7 @@ Its numbers are in `ui/data/index.json`, in the `exorcism` block (built from the
 Created by the owner in the Agent Hooks panel; described here:
 
 - **Event:** a file is saved that matches `examples/graders/*.py` or `**/*grader*.py`.
-  Files under `bench/fixtures/` are excluded.
+  Files under `bench/fixtures/` and `.venv/` are excluded.
 - **Action:** run `ouija-grader seance <saved file> --budget 30`.
 - **Output:** report the verdict and the ghosts. The hook edits no file.
 

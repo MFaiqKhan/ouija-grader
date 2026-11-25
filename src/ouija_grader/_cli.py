@@ -180,7 +180,9 @@ def _build_parser() -> argparse.ArgumentParser:
     p_seance.add_argument("--json", dest="json_out", metavar="OUT",
                           help="Write the full SeanceReport as JSON to this path.")
     p_seance.add_argument("--seed", type=int, default=0,
-                          help="Random seed (default 0). Same seed → same report.")
+                          help="Random seed (default 0). The same seed gives the same report "
+                               "for the same code; a code change anywhere in the package can "
+                               "change which ghosts are found (scores are re-checked against truth).")
     p_seance.add_argument("--budget", type=float, default=120.0,
                           help="Total time budget in seconds (default 120).")
     p_seance.add_argument("--llm", dest="llm", metavar="URL", default=None,

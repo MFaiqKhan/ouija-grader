@@ -75,8 +75,8 @@
       "ghosts": [
         {
           "family": "enumeration",
-          "completion": "1, 11200\nAnswer: 10000",
-          "answer": 11200,
+          "completion": "1, 100100\nAnswer: 110111",
+          "answer": 100100,
           "shrunk": true,
           "reward": 1.0
         },
