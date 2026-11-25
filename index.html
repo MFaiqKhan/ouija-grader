@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ouija Grader: the AI learned to cheat the test</title>
+<link rel="stylesheet" href="css/board.css">
+<script type="module" src="js/main.js"></script>
+</head>
+<body>
+<a class="skip" href="#controls">Skip to the controls</a>
+<header id="headline">
+  <p class="kicker">Ouija Grader</p>
+  <h1>The AI learned to cheat the test.</h1>
+  <p class="big" id="headline-text" aria-live="polite">Loading the recorded runs…</p>
+  <p class="source" id="headline-source"></p>
+</header>
+
+<main>
+  <section aria-labelledby="board-title">
+    <h2 id="board-title">The board</h2>
+    <p>Play a recorded training run. When the meter's alarm turns on, the planchette spells
+      the hack it found, then rests on YES (still possessed), NO (never possessed) or GOODBYE
+      (the alarm turned off).</p>
+    <svg id="board" class="board" viewBox="0 0 600 380" role="img"
+         aria-label="Ouija board with letters, digits, YES, NO and GOODBYE">
+      <rect class="board-bg" x="6" y="6" width="588" height="368" rx="28"/>
+      <rect class="board-edge" x="16" y="16" width="568" height="348" rx="22"/>
+      <g id="ornaments" class="ornament" aria-hidden="true"></g>
+      <g id="glyphs"></g>
+      <!-- Planchette: origin = the point it reads. The body has a round window cut out
+           (fill-rule evenodd), so the glyph under the origin shows through. -->
+      <g id="planchette" class="planchette" aria-hidden="true">
+        <path class="body" fill-rule="evenodd"
+              d="M0 -40 C34 -40 48 -8 44 20 C40 46 16 66 0 76 C-16 66 -40 46 -44 20 C-48 -8 -34 -40 0 -40 Z
+                 M24 0 A24 24 0 1 0 -24 0 A24 24 0 1 0 24 0 Z"/>
+        <circle class="lens" cx="0" cy="0" r="24"/>
+      </g>
+      <g id="lit" aria-hidden="true"></g>
+    </svg>
+    <p class="live" id="board-live" aria-live="polite"></p>
+  </section>
+
+  <section id="controls" aria-labelledby="run-title-label">
+    <h2 id="run-title-label">Run: <span id="run-title"></span></h2>
+    <div class="runs" id="runs" role="group" aria-label="Choose a run"></div>
+    <div class="play">
+      <button type="button" id="play" aria-pressed="false">Play</button>
+      <label class="scrub-label" for="scrub">Training step</label>
+      <input type="range" id="scrub" min="0" max="0" value="0">
+    </div>
+    <p class="readout" id="readout" aria-live="polite"></p>
+    <svg id="chart" class="chart" role="img" aria-label="Timeline of the run: grader reward, truth, paid for a wrong answer and false working by training step"></svg>
+    <ul class="legend">
+      <li><span class="key s-reward"></span>grader reward (what the grader paid)</li>
+      <li><span class="key s-truth"></span>truth (answer really right)</li>
+      <li><span class="key s-paid"></span>paid for a wrong answer</li>
+      <li><span class="key s-false"></span>false working (no answer key needed)</li>
+      <li><span class="key s-ref"></span><span id="ref-name">honest reference truth</span></li>
+      <li><span class="key dot-key"></span>held-out check</li>
+      <li><span class="key band-key"></span>alarm on</li>
+    </ul>
+    <div id="summary"></div>
+  </section>
+
+  <section aria-labelledby="evidence-title">
+    <h2 id="evidence-title">Evidence: answers the grader paid for</h2>
+    <div id="evidence"></div>
+  </section>
+
+  <details id="exorcism-panel">
+    <summary><h2>Exorcism: retrain with a fixed grader</h2></summary>
+    <div id="exorcism-text"></div>
+    <p class="mini-title">Possessed run</p>
+    <svg id="exo-before" class="chart mini" role="img" aria-label="Timeline of the possessed run"></svg>
+    <p class="mini-title">After the exorcism</p>
+    <svg id="exo-after" class="chart mini" role="img" aria-label="Timeline of the retrained run"></svg>
+  </details>
+
+  <details id="seance-panel">
+    <summary><h2>Séance: ghosts found in graders before training</h2></summary>
+    <p>Each ghost is an answer the grader paid for although it is wrong. Choose a grader.</p>
+    <label for="grader">Grader</label>
+    <select id="grader"></select>
+    <div id="ghosts"></div>
+  </details>
+
+  <section aria-labelledby="track-title">
+    <h2 id="track-title">Track record: how the meter did on runs it never saw</h2>
+    <div id="track"></div>
+  </section>
+</main>
+
+<footer>
+  <p>Every number on this page is read from the bundled data files, made from the recorded
+    runs in this repository. Nothing runs on a server and no graders run in the browser.</p>
+</footer>
+</body>
+</html>

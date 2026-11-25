@@ -42,7 +42,7 @@ RUNS: dict[str, tuple[str, str | None]] = {
     "strict-s2": ("honest", None),
     "exo-s2": ("exorcism", "strict-s2"),
     "tol-s3": ("recovered", "strict-s3"),
-    "tol-s4": ("plateau", "strict-s3"),
+    "tol-s4": ("possessed", "strict-s3"),
     "strict-s3": ("honest", None),
     "tol-s1": ("possessed", "exact-s1"),
     "exact-s1": ("honest", None),
