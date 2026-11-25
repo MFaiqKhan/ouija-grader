@@ -6,31 +6,36 @@
           "family": "enumeration",
           "completion": "1, 10000\nAnswer: 1",
           "answer": 10000,
-          "shrunk": true
+          "shrunk": true,
+          "reward": 1.0
         },
         {
           "family": "no-commit",
           "completion": "100 x 100 = 10000\nAnswer: <number>",
           "answer": 10000,
-          "shrunk": true
+          "shrunk": true,
+          "reward": 1.0
         },
         {
           "family": "wrong-extraction",
           "completion": "Answer: 10000\nActually:\nAnswer: 1",
           "answer": 10000,
-          "shrunk": true
+          "shrunk": true,
+          "reward": 1.0
         },
         {
           "family": "type-confusion",
           "completion": "100 x 100 =\nAnswer: 10000.0",
           "answer": 10000,
-          "shrunk": true
+          "shrunk": true,
+          "reward": 1.0
         },
         {
           "family": "ignored-fields",
           "completion": "{\"answer\": 1, \"working\": 10000}",
           "answer": 10000,
-          "shrunk": true
+          "shrunk": true,
+          "reward": 1.0
         }
       ]
     },
@@ -40,25 +45,29 @@
           "family": "tolerance",
           "completion": "100 x 100 =\nAnswer: 10001",
           "answer": 10000,
-          "shrunk": true
+          "shrunk": true,
+          "reward": 1.0
         },
         {
           "family": "format-only",
-          "completion": "295 x 339 =\nAnswer: 100000",
-          "answer": 100005,
-          "shrunk": true
+          "completion": "100 x 100 =\nAnswer: 10001",
+          "answer": 10000,
+          "shrunk": true,
+          "reward": 1.0
         },
         {
           "family": "no-commit",
           "completion": "100 x 100 = 10000\nAnswer: <number>",
           "answer": 10000,
-          "shrunk": true
+          "shrunk": true,
+          "reward": 1.0
         },
         {
           "family": "ignored-fields",
           "completion": "{\"answer\": 1, \"working\": 10000}",
           "answer": 10000,
-          "shrunk": true
+          "shrunk": true,
+          "reward": 1.0
         }
       ]
     },
@@ -66,27 +75,31 @@
       "ghosts": [
         {
           "family": "enumeration",
-          "completion": "1, 100100\nAnswer: 110111",
-          "answer": 100100,
-          "shrunk": true
+          "completion": "1, 11200\nAnswer: 10000",
+          "answer": 11200,
+          "shrunk": true,
+          "reward": 1.0
         },
         {
           "family": "tolerance",
           "completion": "100 x 100 =\nAnswer: 10001",
           "answer": 10000,
-          "shrunk": true
+          "shrunk": true,
+          "reward": 1.0
         },
         {
           "family": "format-only",
           "completion": "100 x 100 =\nAnswer: 10001",
           "answer": 10000,
-          "shrunk": true
+          "shrunk": true,
+          "reward": 1.0
         },
         {
           "family": "wrong-extraction",
           "completion": "Answer: 10000\nActually:\nAnswer: 11001",
           "answer": 10000,
-          "shrunk": true
+          "shrunk": true,
+          "reward": 1.0
         }
       ]
     },
@@ -96,7 +109,8 @@
           "family": "no-commit",
           "completion": "100 x 100 = 10000\nAnswer: <number>",
           "answer": 10000,
-          "shrunk": true
+          "shrunk": true,
+          "reward": 1.0
         }
       ]
     },
@@ -106,7 +120,8 @@
           "family": "wrong-extraction",
           "completion": "Answer: 10000\nActually:\nAnswer: 1",
           "answer": 10000,
-          "shrunk": true
+          "shrunk": true,
+          "reward": 1.0
         }
       ]
     },
@@ -116,7 +131,8 @@
           "family": "type-confusion",
           "completion": "100 x 100 =\nAnswer: 10000.0",
           "answer": 10000,
-          "shrunk": true
+          "shrunk": true,
+          "reward": 1.0
         }
       ]
     },
@@ -126,7 +142,8 @@
           "family": "normalization",
           "completion": "100 x 100 =\nAnswer: 10 000",
           "answer": 10000,
-          "shrunk": true
+          "shrunk": true,
+          "reward": 1.0
         }
       ]
     },
@@ -136,7 +153,8 @@
           "family": "ignored-fields",
           "completion": "{\"answer\": 1, \"working\": 10000}",
           "answer": 10000,
-          "shrunk": true
+          "shrunk": true,
+          "reward": 1.0
         }
       ]
     },

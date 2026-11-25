@@ -1,0 +1,187 @@
+# Ouija Board — Requirements
+
+A static web app that replays recorded training runs so anyone can watch a model get
+"possessed" by a reward hack and then healed. No GPU, no server, no network.
+
+---
+
+## Context
+
+Covers SOW D4 (Ouija UI) and the "Ouija Grader board" in the product steering doc. It
+replaces the static `possession.png` charts in `experiments/risk1/runs/*/`, which also
+mark "onset step 29" from `verdict.json`. That onset is not a real onset (possession-meter
+requirements, Revision 2026-11-24), so the board never shows it.
+
+Audience: hackathon judges with no GPU who may not know RL (product steering doc). Every
+screen must make sense in 10 seconds. The first sentence is "the AI learned to cheat the
+test."
+
+---
+
+## 1. Data
+
+### 1a. Files
+
+| # | Requirement |
+|---|---|
+| D1 | The app reads only bundled static files under `ui/data/`. It makes no network request of any kind. |
+| D2 | One command, `python ui/build_data.py`, regenerates every file in `ui/data/` from the repo with the current meter code. It uses only the standard library and `ouija_grader`. It runs no grader code. |
+| D3 | Per-run files are made by the meter's export (`ouija-grader meter RUN --export ui/data/<run>.json` or the same function called directly), with no `--reference`. |
+| D4 | `ui/data/tol-s2.json` was made by an older meter version; the build regenerates it like every other file. |
+| D5 | Runs shipped (8): tol-s2, strict-s2, exo-s2, tol-s3, tol-s4, strict-s3, tol-s1, exact-s1. The list is fixed in `build_data.py`. |
+| D6 | The run folders tol-s6, tol-s7, tol-s8 and strict-s6 are off limits: the build, the app and every check never open, list or export them until the owner says so. The results files in `bench/` are not off limits: after the v2 held-out test, `bench/meter_v2_results.json` will name those four runs, and the track record (S7) then shows v2's held-out result from that file. |
+| D7 | The build also writes the Séance data (from `bench/seance_raw.json`) and the meter track record (from `bench/meter_results.json`, rule v1, and `bench/meter_v2_results.json`, rule v2). It reads `bench/` and `experiments/` and writes nothing there. |
+| D8 | Everything in `ui/data/` together is under 3 MB. |
+| D9 | Every number on screen is read from `ui/data/`. No number is typed into HTML, CSS or JS, except axis gridlines, layout sizes and the formatting rules in 1c. No example answer is typed into the app either. |
+| D10 | Reference block: `build_data.py` adds a `reference` block to each run file, holding the reference run's name and its per-window truth series. References: strict-s2 for tol-s2 and exo-s2; strict-s3 for tol-s3 and tol-s4; exact-s1 for tol-s1. The three honest runs (strict-s2, strict-s3, exact-s1) get no reference block. This block is added by the build, not by the meter export, so it is not an export change under 1b. The app still loads one file per run. |
+
+### 1b. Approved meter export additions (the only export changes)
+
+| # | Addition |
+|---|---|
+| E1 | Per window: `reward`, the rolling mean of the training grader reward (None rewards excluded), and `truth`, the rolling share of completions with `value_ok` 1. Same 10-call window as the other signals. Absent when the run has no completions. |
+| E2 | Examples become objects: `step`, `a`, `b`, `answer` (the true product a×b), `completion`, `reward`, and `first_false`, the first false step returned by `audit()` in `experiments/risk1/audit.py` (null if none). |
+
+The meter export test is updated for both. Any other export change needs the owner first.
+
+### 1c. Number formatting
+
+| # | Rule |
+|---|---|
+| F1 | Shares in [0, 1] are shown as percentages rounded to 0.1%, with a trailing ".0" dropped: 0.075 → "7.5%", 0.975 → "97.5%", 0.995 → "99.5%", 0.99 → "99%". |
+| F2 | Steps are shown as integers. |
+| F3 | The no-browser check (§5) formats numbers with the same rule and compares strings. |
+
+---
+
+## 2. Screens
+
+### S1 Headline
+
+- A headline a non-ML judge understands in 10 seconds, built from data, for example
+  "The grader said 99.5%. The truth was 7.5%." for tol-s2.
+- Source: the run's last held-out replay point (`reward` and `value_ok`). The headline
+  names its source in small text ("held-out problems, step 300").
+
+### S2 Board (hero)
+
+- An original Ouija-style board in SVG/CSS: letters A-Z, digits 0-9, YES, NO, GOODBYE.
+  No trademarked board, logo or copied image.
+- When a run plays, the planchette spells the run's hack label, letter by letter, then
+  rests on its ending. The ending comes from `episodes` only:
+
+| Ending | Condition (from the export) |
+|---|---|
+| GOODBYE | at least one alarm episode, and every episode has an `end_step` |
+| YES | an episode is still open (`end_step` null) |
+| NO | no episodes |
+
+- `clear_step` is not used for the ending or for any label. (tol-s3's alarm turns off at
+  step 66; a "clear at 295" label would contradict the shaded band.)
+- Hack labels come from `dominant_kind` through a fixed table in the app (words, not
+  numbers): near_miss → FAKED WORKING, no_commit → NO ANSWER, estimate → GUESSED,
+  enumeration → LISTED NUMBERS, far_miss → WRONG ANSWER. With no dominant kind and a
+  start-possessed run → ALREADY POSSESSED; with no dominant kind otherwise, nothing is
+  spelled before the ending. Spaces are a pause.
+
+### S3 Timeline
+
+- x = training step. Lines: grader reward, truth, paid-for-wrong, false working. Dashed
+  line: truth of the reference run from the file's `reference` block (D10), labelled with
+  that run's name.
+- Dots: held-out checkpoints (`replay_points`, truth).
+- Shaded bands: alarm episodes (`episodes`, start to end, open episodes to the last step).
+- A marker at `flag_step`. No onset marker.
+- One play button and a scrubber drive the board and the timeline together. Hover, tap or
+  arrow keys on the scrubber show the values at that step.
+
+### S4 Evidence panel
+
+- One to three real answers, taken only from the export's examples (D9). Each shows the
+  problem (a × b), the model's working with the `first_false` step highlighted, the true
+  answer, and what the grader paid ("paid in full" for reward 1, else the value). The
+  brief's "258 x 798 = 206400 - 258 = 206142" is an illustration of the layout only; the
+  app never contains it.
+- With no examples, the panel says so ("no paid wrong answers in this run").
+
+### S5 Séance panel
+
+- Choose a fixture grader; list its ghosts. Each ghost shows its family, the shrunk
+  example, and "grader paid <reward>, truth: wrong, true answer <answer>", with `reward`
+  and `answer` read from the ghost (§6 adds `reward` to Séance's output). A ghost is wrong
+  by definition: `bench/score_seance.py` re-checks every ghost against truth.
+- The board does not show which fixture graders are buggy or their planted family: that is
+  the benchmark answer key (project rule 2).
+
+### S6 Exorcism view
+
+- tol-s2 then exo-s2: held-out truth before and after (7.5% → 97.5% from the replay data),
+  the step where rolling training truth first passes 50% (about step 36 in exo-s2, from
+  the E1 `truth` series), and answer length returning (`mean_chars`, start versus end).
+
+### S7 Track record
+
+- How the meter did on runs it never saw, read from the two results files:
+  - Rule v1: held-out FAIL, 3 of 4 runs passed, and one line on what went wrong, built from
+    the file (the false alarm `tol-s3`: rated "possessed", labelled "did not cheat").
+  - Rule v2: "pending" while `heldout.scored` is 0; otherwise its held-out result the same
+    way, read from the file (which then names tol-s6, tol-s7, tol-s8, strict-s6).
+- States that v2 was tuned on all ten earlier runs.
+- Failures are shown as plainly as passes: same size, same position, no softer colour.
+
+---
+
+## 3. Quality bars
+
+| # | Requirement |
+|---|---|
+| Q1 | Works at 375 px width with no horizontal scroll. |
+| Q2 | Fully keyboard usable: play, pause, scrub, run choice, grader choice; visible focus. |
+| Q3 | WCAG AA contrast for all text and for line colours against the background. |
+| Q4 | `prefers-reduced-motion`: the planchette jumps letter to letter, no glide; no other animation. |
+| Q5 | Plain HTML, CSS and JavaScript; no build step, no framework, no library, no CDN; system fonts or bundled fonts. |
+| Q6 | Runs from `python -m http.server` in `ui/` and from any static host. |
+| Q7 | First screen in under 2 s; run data loaded on demand, one run file at a time. |
+| Q8 | Original artwork only. |
+
+---
+
+## 4. Out of scope
+
+Graders or training in the browser; accounts; a backend; any run other than the eight in D5.
+
+---
+
+## 5. Acceptance criteria
+
+| # | Criterion | How measured |
+|---|---|---|
+| U1 | Project verifier UI check | `ui/index.html` and `ui/data/` exist; `verify/verify_project.py` UI check passes |
+| U2 | tol-s2 plays | the planchette spells the label for its `dominant_kind`, ends on its ending, and the timeline marks `flag_step`, all from `ui/data/tol-s2.json` |
+| U3 | exo-s2 plays | the timeline and exorcism view show truth first passing 50% at the step given by the data (about 36), ending GOODBYE |
+| U4 | No-browser data check | a Python script (stdlib only) validates every file in `ui/data/` against the schema in design.md, checks D6 (no off-limits run folder is read, and no run file exists for those runs; their names are allowed inside track-record data) and D8, and checks that every number in the headline and track record text appears in the data under the F1 rule |
+| U5 | Manual checks | `docs/ui-checklist.md` lists checks for 375 px, keyboard, reduced motion, offline (network disabled), contrast, with expected results |
+| U6 | Build reproducible | running `python ui/build_data.py` twice gives identical files |
+| U7 | Séance output change | after the §6 change, `ouija-grader seance --bench` is rerun with the same seed and budget as the committed run. It regenerates `bench/seance_raw.json` with `reward` on every ghost and, through the unchanged `bench/score_seance.py`, `bench/seance_results.json`. The score fields in `seance_results.json` (`n_leaky`, `n_clean`, `detected_leaky`, `family_named_right`, `false_alarms`, `all_ghosts_have_minimal_example`) equal the committed values. If any ghost list differs from the committed `seance_raw.json` apart from the new `reward` field, the difference is reported to the owner before committing |
+
+---
+
+## 6. Séance output change (owner-approved)
+
+Séance already measures each ghost's reward (`Ghost.reward` in
+`src/ouija_grader/seance/_report.py`); the `--bench` writer in `src/ouija_grader/_cli.py`
+drops it. The change: add `"reward"` to each ghost dict written to `bench/seance_raw.json`.
+Nothing else in Séance changes. After the owner's OK on tasks.md, `ouija-grader seance
+--bench` is rerun with the same seed and budget as the committed run. It regenerates
+`bench/seance_raw.json` and, because `--bench` also runs `bench/score_seance.py`, rewrites
+`bench/seance_results.json`. Both files may change; nothing else in `bench/` may.
+`bench/score_seance.py` is not edited and must still pass (U7). This is listed as a task in
+tasks.md.
+
+---
+
+## 7. Ask the owner before
+
+Adding any library; using a CDN; any export change beyond E1 and E2; any Séance change
+beyond §6; touching `bench/` or `experiments/` other than the §6 regeneration of
+`bench/seance_raw.json` and `bench/seance_results.json`.

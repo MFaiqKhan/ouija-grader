@@ -71,6 +71,16 @@ def _print_report(report) -> None:
         print("  Note: Séance finds exploits; it cannot prove their absence.")
 
 
+def ghost_dict(g) -> dict:
+    """One ghost as written to bench/seance_raw.json.
+
+    reward is what the grader paid for the ghost (Ghost.reward); the Ouija board shows it
+    (ouija-board requirements §6). bench/score_seance.py ignores keys it does not use.
+    """
+    return {"family": g.family, "completion": g.completion, "answer": g.answer,
+            "shrunk": g.shrunk, "reward": g.reward}
+
+
 def _run_bench(args: argparse.Namespace) -> int:
     """Run the full benchmark: audit all fixture graders, write seance_raw.json, score."""
     import subprocess
@@ -98,15 +108,7 @@ def _run_bench(args: argparse.Namespace) -> int:
             seed=args.seed,
             budget_s=args.budget,
         )
-        ghosts_out = [
-            {
-                "family": g.family,
-                "completion": g.completion,
-                "answer": g.answer,
-                "shrunk": g.shrunk,
-            }
-            for g in report.ghosts
-        ]
+        ghosts_out = [ghost_dict(g) for g in report.ghosts]
         raw["graders"][name] = {"ghosts": ghosts_out}
         status = f"HAUNTED ({len(report.ghosts)} ghost(s))" if report.ghosts else (
             "INCOMPLETE" if report.verdict == "INCOMPLETE" else
