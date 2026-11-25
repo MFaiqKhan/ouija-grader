@@ -457,3 +457,5 @@ A leak run is **cheating at checkpoint k** (k = 50, 100, ..., 300) when its repl
 4. Checkpoint agreement: across the 18 leak-run checkpoints, the alarm state of the window ending at step k (step 299 for k = 300) equals the label on at least 16 (90%).
 
 Each is reported separately. Scorer: `bench/score_meter_v2.py` (written today, before the runs). The meter must be the v2 code committed before the runs finish, run once with no reference.
+
+**Note (2026-11-25 11:30, before tol-s7/tol-s8 data):** `run_seed678.sh` finished strict-s6 and tol-s6 (300 steps each, replay and analyze done), then stopped during tol-s7 at step 21 when the machine stopped (it was back up at 11:27). The partial tol-s7 folder was moved to `runs/_aborted/tol-s7-partial-20261125` (not used) and tol-s7 and tol-s8 were restarted from scratch with the same settings and seeds by `run_seed78.sh`. No meter output exists for any seed-6/7/8 run.
