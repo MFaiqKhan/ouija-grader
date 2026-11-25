@@ -10,8 +10,10 @@ Checks, without a browser (design §5):
 4. every number in the headline, exorcism and track texts comes from stored data: each
    composed object is recomputed from the stored values and must match exactly, and every
    number token in the texts must be one of the stored values formatted with F1/F2;
-5. the app sources under ui/ (HTML, CSS, JS) hold no http(s) URL outside comments, no
-   "clear_step", and no data-like number literal in JS (2+ decimals, or an integer >= 1000).
+5. the app sources under ui/ (HTML, CSS, JS) hold no http(s) URL outside comments and no
+   "clear_step" in JS; every numeric literal in JS is in js/layout.js (sizes, durations,
+   margins), other JS files use only 0, 1, 2, -1 and 0.5; visible HTML text has no digits
+   (attributes such as viewBox are allowed).
 
 Standard library plus build_data.py's formatter and composer, so both sides format alike.
 Exit 0 when everything passes; otherwise prints each failure and exits 1.
@@ -40,6 +42,11 @@ RUN_KEYS = {"run_name": str, "mode": str, "severity": str, "start_possessed": bo
             "warnings": list, "episodes": list, "windows": list, "replay_points": list,
             "examples": list}
 EX_KEYS = {"step", "a", "b", "answer", "completion", "reward", "first_false"}
+# Rule 5: every numeric literal in the app's JS is a named constant in js/layout.js; other
+# JS files may use only these. "-1" is the literal 1 after a minus sign.
+LAYOUT_JS = "layout.js"
+JS_ALLOWED = {"0", "1", "2", "0.5"}
+JS_NUMBER = re.compile(r"(?<![\w.$#])\d+(?:\.\d+)?(?:[eE][+-]?\d+)?")
 
 
 class Errors(list):
@@ -146,17 +153,32 @@ def _strip_comments(text: str, suffix: str) -> str:
     return text
 
 
+def _html_text(html: str) -> str:
+    """Visible text of an HTML page: no script, style or comments, tags (and attributes) removed."""
+    html = re.sub(r"<(script|style)\b.*?</\1>", " ", html, flags=re.S | re.I)
+    html = re.sub(r"<!--.*?-->", " ", html, flags=re.S)
+    return re.sub(r"<[^>]*>", " ", html)
+
+
 def check_sources(ui: Path, e: Errors) -> None:
+    """Rule 5: no URLs; all JS number literals in layout.js; no digits in visible HTML text."""
     for p in sorted(ui.rglob("*")):
         if p.suffix not in (".html", ".css", ".js") or "data" in p.relative_to(ui).parts:
             continue
-        text = _strip_comments(p.read_text(encoding="utf-8"), p.suffix)
+        raw = p.read_text(encoding="utf-8")
+        text = _strip_comments(raw, p.suffix)
         rel = p.relative_to(ui)
         e.need(not re.search(r"https?://", text), f"{rel}: contains an http(s) URL")
+        if p.suffix == ".html":
+            digits = re.findall(r"\S*\d\S*", _html_text(text))
+            e.need(not digits, f"{rel}: digits in visible text {digits[:5]}")
         if p.suffix == ".js":
             e.need("clear_step" not in text, f"{rel}: reads clear_step")
-            for tok in re.findall(r"(?<![\w.])\d+\.\d{2,}|(?<![\w.])\d{4,}(?![\w.])", text):
-                e.append(f"{rel}: data-like number literal {tok}")
+            if p.name == LAYOUT_JS:
+                continue
+            for tok in JS_NUMBER.findall(text):
+                if tok not in JS_ALLOWED:
+                    e.append(f"{rel}: number literal {tok} (numbers belong in js/{LAYOUT_JS})")
 
 
 def check(data: Path, ui: Path = UI) -> list[str]:
