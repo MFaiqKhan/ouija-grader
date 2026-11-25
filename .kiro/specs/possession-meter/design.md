@@ -539,7 +539,7 @@ and its held-out test".
 revisions of 2026-11-24, was run once on its held-out runs (tol-s3, tol-s4, tol-s5,
 strict-s3) and failed: tol-s3 was rated "possessed" although the v1 scorer labelled it
 "did not cheat" (`experiments/risk1/PREREG.md`, "Held-out meter test: result"; commit
-d937510; `bench/meter_results.json`). The v1 text in §4 and the earlier revisions stay as
+59f9490; `bench/meter_results.json`). The v1 text in §4 and the earlier revisions stay as
 they are, for the record. `bench/meter_results.json` is the committed v1 result and is not
 regenerated.
 

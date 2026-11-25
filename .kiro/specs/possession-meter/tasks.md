@@ -220,7 +220,7 @@ test). No other value from the six runs is hard-coded in any test.
 
 **Serves:** A1, A2, A4, A5, A6, A10 (A1, A2 as revised 2026-11-24).
 
-Start only after the owner confirms the design.md commit (confirmed: 1138bea). Run these and paste the actual
+Start only after the owner confirms the design.md commit (confirmed: 61461d6). Run these and paste the actual
 output and elapsed seconds of each:
 
 ```bash
