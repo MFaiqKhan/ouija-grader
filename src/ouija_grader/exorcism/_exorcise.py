@@ -15,7 +15,7 @@ import json
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from ouija_grader.exorcism._render import TEST_FILE, render_tasks, render_tests
+from ouija_grader.exorcism._render import TEST_FILE, grader_reference, render_tasks, render_tests
 from ouija_grader.seance._report import ReachabilityResult, SeanceReport
 from ouija_grader.seance.audit import audit
 
@@ -36,6 +36,7 @@ class ExorcismResult:
     files: list[Path] = field(default_factory=list)
     removed_stale: bool = False
     exit_code: int = 0
+    note: str | None = None
 
 
 def default_out(grader: Path) -> Path:
@@ -94,6 +95,10 @@ def exorcise(grader: str | Path, out: str | Path | None = None, seed: int = 0,
     if report.verdict == "HAUNTED":
         test_path.write_text(render_tests(report, test_path, grader, budget_s), encoding="utf-8")
         result.files.append(test_path)
+        if not grader_reference(grader, test_path)[1]:
+            result.note = (f"note: the output folder or the grader is outside the current folder, so "
+                           f"test_ghosts.py uses the grader path as given ({grader.as_posix()}); run it "
+                           f"from {Path.cwd().as_posix()} or set OUIJA_GRADER")
     elif test_path.exists():
         test_path.unlink()
         result.removed_stale = True

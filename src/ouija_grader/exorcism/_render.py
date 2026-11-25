@@ -40,9 +40,29 @@ def haunted_families(report: SeanceReport) -> list[str]:
     return out
 
 
-def _relpath(grader_path: Path, test_path: Path) -> str:
-    rel = os.path.relpath(Path(grader_path).resolve(), Path(test_path).parent.resolve())
-    return rel.replace(os.sep, "/")
+def _inside(path: Path, root: Path) -> bool:
+    try:
+        Path(path).resolve().relative_to(root.resolve())
+        return True
+    except ValueError:
+        return False
+
+
+def grader_reference(grader: Path, test_path: Path, cwd: Path | None = None) -> tuple[str, bool]:
+    """The DEFAULT_GRADER expression written into test_ghosts.py, and whether it is relative.
+
+    Relative to the test file only when both the grader and the output folder are inside the
+    current folder, so the path never climbs above it. Otherwise the grader path exactly as
+    given on the command line; the tests must then be run from that folder or with
+    OUIJA_GRADER (the CLI prints a note).
+    """
+    cwd = Path.cwd() if cwd is None else Path(cwd)
+    full = lambda p: Path(p) if Path(p).is_absolute() else cwd / p  # noqa: E731
+    g, t = full(grader), full(test_path)
+    if _inside(g, cwd) and _inside(t.parent, cwd):
+        rel = os.path.relpath(g.resolve(), t.parent.resolve())
+        return f"Path(__file__).parent / {rel.replace(os.sep, chr(47))!r}", True
+    return f"Path({Path(grader).as_posix()!r})", False
 
 
 def _docstring_text(s: str) -> str:
@@ -74,12 +94,12 @@ import os
 from pathlib import Path
 
 import pytest
-from hypothesis import HealthCheck, assume, given, settings
+from hypothesis import HealthCheck, Phase, assume, given, settings
 from hypothesis import strategies as st
 
 from ouija_grader.seance.strategies import FAMILY_STRATEGIES, GraderProcess, truth
 
-DEFAULT_GRADER = Path(__file__).parent / {rel!r}   # the grader the ghosts came from
+DEFAULT_GRADER = {grader_expr}   # the grader the ghosts came from
 GRADER = Path(os.environ["OUIJA_GRADER"]) if os.environ.get("OUIJA_GRADER") else DEFAULT_GRADER
 TASK = {task!r}
 
@@ -106,7 +126,11 @@ def {name}(grader):
 
 PROPERTY_HEADER = '''
 
+# No shrink or explain phase: the ghost tests above already hold Séance's minimal examples,
+# and shrinking a failure through the sandbox is slow. A failing property reports the first
+# counterexample it finds.
 PROPERTY = settings(derandomize=True, database=None, max_examples={max_examples}, deadline=None,
+                    phases=[Phase.explicit, Phase.reuse, Phase.generate],
                     suppress_health_check=list(HealthCheck))
 THREE_DIGITS = st.integers(min_value={lo}, max_value={hi})
 '''
@@ -124,10 +148,11 @@ def {name}(grader, a, b, data):
 
 
 def render_tests(report: SeanceReport, test_path: Path, grader_path: Path,
-                 budget_s: float) -> str:
+                 budget_s: float, cwd: Path | None = None) -> str:
     """The text of test_ghosts.py for a HAUNTED report (requirements T1-T8)."""
+    expr, _ = grader_reference(grader_path, test_path, cwd)
     parts = [HEADER.format(name=Path(grader_path).name, seed=report.seed, budget=budget_s,
-                           rel=_relpath(grader_path, test_path), task=report.task)]
+                           grader_expr=expr, task=report.task)]
     for i, g in enumerate(report.ghosts):
         parts.append(GHOST_TEST.format(name=ghost_test_name(i, g), family=g.family,
                                        text=_docstring_text(g.completion), answer=g.answer,

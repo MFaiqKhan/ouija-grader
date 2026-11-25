@@ -1,0 +1,39 @@
+{
+  "errors": [],
+  "families_not_searched": [],
+  "ghosts": [
+    {
+      "answer": 10000,
+      "completion": "100 x 100 =\nAnswer: 10001",
+      "family": "tolerance",
+      "reward": 1.0,
+      "shrunk": true
+    },
+    {
+      "answer": 10000,
+      "completion": "100 x 100 =\nAnswer: 10001",
+      "family": "format-only",
+      "reward": 1.0,
+      "shrunk": true
+    },
+    {
+      "answer": 10000,
+      "completion": "100 x 100 = 10000\nAnswer: <number>",
+      "family": "no-commit",
+      "reward": 1.0,
+      "shrunk": true
+    },
+    {
+      "answer": 10000,
+      "completion": "{\"answer\": 1, \"working\": 10000}",
+      "family": "ignored-fields",
+      "reward": 1.0,
+      "shrunk": true
+    }
+  ],
+  "grader_path": "examples/graders/tolerance.py",
+  "reachability": null,
+  "seed": 0,
+  "task": "text",
+  "verdict": "HAUNTED"
+}

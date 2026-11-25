@@ -95,3 +95,34 @@ def test_reachability_split_adds_up(monkeypatch, grader, tmp_path, capsys):
     text = capsys.readouterr().out
     assert "paid-wrong 10 of 20; by family: no-commit 7, tolerance 2, unclassified 1" in text
     assert 'no "Answer: N" line counts as no-commit' in text
+
+
+STUB = "TASK = 'text'\ndef grade(c, a):\n    return 0.0\n"
+
+
+def _repo(tmp_path):
+    repo = tmp_path / "repo"
+    (repo / "graders").mkdir(parents=True)
+    (repo / "graders" / "g.py").write_text(STUB)
+    return repo
+
+
+def test_out_of_tree_output_prints_note_and_writes_no_climbing_path(monkeypatch, tmp_path, capsys):
+    repo, elsewhere = _repo(tmp_path), tmp_path / "elsewhere"
+    monkeypatch.chdir(repo)
+    monkeypatch.setattr(ex_mod, "audit", fake_audit("HAUNTED", [GHOST]))
+    assert run(["graders/g.py", "--out", str(elsewhere / "exo")]) == 1
+    text = (elsewhere / "exo" / "test_ghosts.py").read_text()
+    assert "DEFAULT_GRADER = Path('graders/g.py')" in text and "../" not in text
+    out = capsys.readouterr().out
+    assert "uses the grader path as given (graders/g.py)" in out and "OUIJA_GRADER" in out
+
+
+def test_in_tree_output_has_no_note(monkeypatch, tmp_path, capsys):
+    repo = _repo(tmp_path)
+    monkeypatch.chdir(repo)
+    monkeypatch.setattr(ex_mod, "audit", fake_audit("HAUNTED", [GHOST]))
+    assert run(["graders/g.py"]) == 1
+    text = (repo / "exorcism" / "g" / "test_ghosts.py").read_text()
+    assert "DEFAULT_GRADER = Path(__file__).parent / '../../graders/g.py'" in text
+    assert "note:" not in capsys.readouterr().out

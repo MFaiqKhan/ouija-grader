@@ -41,6 +41,8 @@ def summary(res: ExorcismResult) -> list[str]:
     lines.append("wrote " + ", ".join(_rel(p) for p in res.files))
     if res.removed_stale:
         lines.append("removed stale test_ghosts.py")
+    if res.note:
+        lines.append(res.note)
     rr = res.reachability
     if rr is not None:
         if rr["not_applicable"]:

@@ -177,6 +177,7 @@ def test_ghost_01_tolerance(grader):
 ...
 
 PROPERTY = settings(derandomize=True, database=None, max_examples=50, deadline=None,
+                    phases=[Phase.explicit, Phase.reuse, Phase.generate],   # no shrink, no explain
                     suppress_health_check=list(HealthCheck))
 THREE_DIGITS = st.integers(min_value=100, max_value=999)
 
@@ -193,12 +194,23 @@ def test_family_tolerance(grader, a, b, data):
 The ghost text and numbers in this sketch are illustrations of the shape. Real files take
 them from the report.
 
-- `DEFAULT_GRADER` is `os.path.relpath(grader_path, test_path.parent)` with POSIX
-  separators, so the file holds no absolute path (R-T4). `OUIJA_GRADER`, when set and
+- `DEFAULT_GRADER` (revised 2026-11-25, owner bug report): when both the grader and the
+  output folder are inside the current folder, it is `os.path.relpath(grader_path,
+  test_path.parent)` with POSIX separators, so it never climbs above the current folder.
+  Otherwise it is the grader path exactly as given on the command line (`Path(`given`)`),
+  and the CLI prints a note that the tests must be run from that folder or with
+  `OUIJA_GRADER`. A relative path from an output folder elsewhere (for example `/tmp`)
+  would climb to the filesystem root and embed the user's absolute path, which this rule
+  prevents. `OUIJA_GRADER`, when set and
   non-empty, overrides it; a relative value is resolved against the current folder. No file
   is edited to test another grader. The committed example and its staleness test use
   the same `examples/graders` / `examples/exorcism/<stem>` layout, so the relative path is
   the same in both.
+- **No shrink or explain phase** (approved 2026-11-25): the properties run with
+  `phases=[Phase.explicit, Phase.reuse, Phase.generate]`. The ghost tests already hold
+  Séance's minimal examples, and shrinking a failure through the sandbox took most of the
+  run time (about 20 s for the tolerance file). A failing property reports the first
+  counterexample it finds.
 - `max_examples` (50) and the 3-digit range are constants in `_render.py`. The 3-digit
   range matches Séance's default problem size.
 - `TASK` comes from the report, so a JSON grader gets `"json"`.

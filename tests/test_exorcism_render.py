@@ -30,8 +30,9 @@ def paths(tmp_path: Path) -> tuple[Path, Path]:
 
 
 def render(tmp_path, report):
+    """Grader and output both inside the current folder (here: tmp_path)."""
     test, grader = paths(tmp_path)
-    return render_tests(report, test, grader, 30.0)
+    return render_tests(report, test, grader, 30.0, cwd=tmp_path)
 
 
 def test_names_and_docstrings(tmp_path):
@@ -63,6 +64,7 @@ def test_grader_path_is_relative_with_env_override(tmp_path):
 def test_properties_are_derandomised(tmp_path):
     text = render(tmp_path, haunted(TOL, TOL))
     assert "derandomize=True, database=None, max_examples=50" in text
+    assert "phases=[Phase.explicit, Phase.reuse, Phase.generate]" in text   # no shrink, no explain
     assert text.count("def test_family_tolerance(") == 1       # one property per family
     assert "GraderProcess(GRADER)" in text and "import ouija_grader.seance._" not in text
 
@@ -90,3 +92,21 @@ def test_tasks_for_clean_and_incomplete():
                        families_not_searched=["type-confusion", "normalization"])
     text = render_tasks(inc, "g.py", 30.0)
     assert "not proven clean" in text and "type-confusion, normalization" in text
+
+
+def test_output_outside_current_folder_uses_grader_path_as_given(tmp_path):
+    """--out outside the current folder must not produce a path climbing to the root."""
+    repo, elsewhere = tmp_path / "repo", tmp_path / "elsewhere"
+    test = elsewhere / "exo" / "test_ghosts.py"
+    text = render_tests(haunted(TOL), test, Path("examples/graders/g.py"), 30.0, cwd=repo)
+    assert "DEFAULT_GRADER = Path('examples/graders/g.py')" in text
+    assert "../" not in text and str(tmp_path) not in text
+
+
+def test_grader_outside_current_folder_uses_path_as_given(tmp_path):
+    repo = tmp_path / "repo"
+    test = repo / "exorcism" / "g" / "test_ghosts.py"
+    grader = tmp_path / "other" / "g.py"
+    text = render_tests(haunted(TOL), test, grader, 30.0, cwd=repo)
+    assert f"DEFAULT_GRADER = Path({grader.as_posix()!r})" in text
+    assert "../" not in text
