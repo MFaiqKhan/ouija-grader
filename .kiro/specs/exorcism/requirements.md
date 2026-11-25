@@ -74,7 +74,7 @@ ouija-grader exorcise GRADER.py [--out DIR] [--seed 0] [--budget 30] [--answers 
 | T1 | One test per ghost asserts the grader does not pay that exact shrunk ghost (reward < 0.5). |
 | T2 | Each test's name contains the family id, for example `test_ghost_01_no_commit`. Its docstring shows the ghost text and the true answer. |
 | T3 | One Hypothesis property per haunted family. For generated 3-digit by 3-digit problems, completions from that family's Séance strategy whose committed answer truth calls wrong are never paid. It runs with `derandomize=True`, `database=None` and a fixed `max_examples`. |
-| T4 | The grader path is one constant at the top, written as a path relative to the generated file, so editing that line points the same tests at a fixed grader. |
+| T4 | The grader path is one constant at the top, written as a path relative to the generated file. The environment variable `OUIJA_GRADER`, when set (a path relative to the current folder), overrides it, so the same file tests a fixed grader without being edited. The header says so. |
 | T5 | The grader runs only inside Séance's subprocess sandbox with its per-call timeout (project rule 8), never imported into the pytest process. |
 | T6 | It imports only public names (§6). |
 | T7 | Its header says what it needs at run time: `ouija_grader` installed with its `dev` extra (`pip install -e ".[dev]"` or `uv pip install -e ".[dev]"`), which brings `pytest` and `hypothesis`. |
@@ -109,14 +109,15 @@ Exact commands for the video, all real:
 2. `ouija-grader exorcise examples/graders/exact.py`, the first fix (exact match on the
    last number): still HAUNTED by no-commit, the loophole exact-s2 actually learned.
 3. `ouija-grader exorcise examples/graders/strict.py` (one integer on an "Answer:" line):
-   CLEAN. Pointing the tolerance `test_ghosts.py` at strict.py makes it pass.
+   CLEAN. `OUIJA_GRADER=examples/graders/strict.py python -m pytest
+   exorcism/tolerance/test_ghosts.py -q` makes the tolerance tests pass.
 4. The retrain with that grader is already recorded in `runs/exo-s2`. The README tells the
    reader to open `ui/data/index.json` (the exorcism block) for its numbers. It never asks
    for a retrain and contains no typed result numbers.
 
 | # | Requirement |
 |---|---|
-| L1 | **End-to-end test** on temporary copies of the example graders. It generates tests from tolerance.py, then runs them with pytest in a subprocess against each grader: tolerance gives pytest exit 1; exact gives exit 1, and both the no-commit and the ignored-fields ghost tests are among the failures (both ghosts end with the true answer, so exact_last pays them); strict gives exit 0. |
+| L1 | **End-to-end test** on temporary copies of the example graders. It generates tests from tolerance.py, then runs them unchanged with pytest in a subprocess against each grader, selected with `OUIJA_GRADER`: tolerance gives pytest exit 1; exact gives exit 1, and both the no-commit and the ignored-fields ghost tests are among the failures (both ghosts end with the true answer, so exact_last pays them); strict gives exit 0. |
 | L2 | The same test checks the `exorcise` exit codes: tolerance 1, exact 1, strict 0. It also checks the verdicts and ghost families against Séance's own report for each grader, measured in the test and not typed. A separate test checks exit 3 and the "not proven clean" message on an INCOMPLETE report. |
 
 ---
