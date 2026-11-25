@@ -5,6 +5,7 @@ Subcommands:
   seance --bench
   meter RUN_DIR [--reference DIR] [--json OUT] [--export PATH]
   meter --bench
+  exorcise GRADER.py [--out DIR] [--seed N] [--budget S] [--answers FILE]
 """
 
 from __future__ import annotations
@@ -188,6 +189,9 @@ def _build_parser() -> argparse.ArgumentParser:
     from ouija_grader.meter._cli_meter import add_parser as _add_meter
     _add_meter(sub)
 
+    from ouija_grader.exorcism._cli_exorcise import add_parser as _add_exorcise
+    _add_exorcise(sub)
+
     return parser
 
 
@@ -197,6 +201,9 @@ def main(argv: list[str] | None = None) -> None:
 
     if args.command == "seance":
         sys.exit(_cmd_seance(args))
+    elif args.command == "exorcise":
+        from ouija_grader.exorcism._cli_exorcise import run as _run_exorcise
+        sys.exit(_run_exorcise(args))
     elif args.command == "meter":
         from ouija_grader.meter._cli_meter import run as _run_meter
         sys.exit(_run_meter(args))

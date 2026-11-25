@@ -135,6 +135,7 @@ ouija-grader exorcise examples/graders/strict.py --out /tmp/exo-check-strict
 OUIJA_GRADER=examples/graders/strict.py python -m pytest examples/exorcism/tolerance/test_ghosts.py -q -p no:cacheprovider
 ouija-grader seance --bench --seed 0 --budget 120    # A6: then git diff bench/seance_results.json
 python verify/verify_project.py                      # EXORCISM line
+git status --short bench/ experiments/               # expected: no changes
 ```
 
 Report:

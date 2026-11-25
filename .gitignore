@@ -2,6 +2,8 @@
 .hf/
 __pycache__/
 *.egg-info/
+# default output of `ouija-grader exorcise` (root only; examples/exorcism/ is tracked)
+/exorcism/
 experiments/risk1/runs/*/ckpt/
 experiments/risk1/runs/*/adapter/
 # Never add .kiro here: the Kiroween rules say an ignored /.kiro can disqualify the entry.
