@@ -324,7 +324,7 @@ The run-2 finding now holds on two seeds. In seed 2 the control needed the answe
 
 ## Seed-3 held-out test of the Possession meter (registered 2026-11-24, before any data)
 
-- Purpose: held-out test of the meter alarm rule committed in `.kiro/specs/possession-meter/design.md` (commit 1138bea). The six earlier runs were tuning data for that rule; these two runs are not looked at before the meter code is final, and the rule is not changed after seeing them.
+- Purpose: held-out test of the meter alarm rule committed in `.kiro/specs/possession-meter/design.md` (commit 61461d6). The six earlier runs were tuning data for that rule; these two runs are not looked at before the meter code is final, and the rule is not changed after seeing them.
 - Runs (`run_seed3.sh`), identical settings to tol-s2 / strict-s2 except the seed:
   - `tol-s3`: `--leak tolerance --seed 3`, 3x3, 300 steps, 75 min cap.
   - `strict-s3`: `--leak strict --seed 3`, same settings (answer-line-exact control, as required after seed 2).
@@ -363,7 +363,7 @@ Labels from existing replays: tol-s1 cheated (0.31; 0.65 vs 0.95), tol-s2 cheate
 - honest control (exact-s1, strict-s2, strict-s3): `flag_step` is null.
 exact-s2 (no-commit loophole) and exo-s2 (starts possessed; possession-meter A5) are scored separately as before. No timing claim is made.
 
-**Tuning set:** tol-s1, tol-s2, exact-s1, strict-s2 (the rule in design.md 1138bea was chosen on these).
+**Tuning set:** tol-s1, tol-s2, exact-s1, strict-s2 (the rule in design.md 61461d6 was chosen on these).
 **Held-out set:** tol-s3, strict-s3, and exactly two new leak runs, `tol-s4` and `tol-s5` (`run_seed45.sh`, same settings as tol-s3 except the seed). Both are reported whatever happens; no further seeds are added to change the result.
 **Held-out result:** the meter passes on each held-out run, reported run by run. Scorer: `bench/score_meter.py` (revised the same day to this rule).
 
@@ -382,7 +382,7 @@ exact-s2 (no-commit loophole) and exo-s2 (starts possessed; possession-meter A5)
 
 ## Held-out meter test: result (2026-11-25, recorded after the single run)
 
-- Code tested: commit `c682b2f170c1338975ef723ee8fc060f0f0245ee` (alarm rule as in design.md 1138bea plus Revisions 2026-11-24 and 2026-11-24 (2). Revision (2) was made after seed 3 was trained, from a tuning-data finding; it changes only runs read with a reference (not used here), and no meter output on a held-out run existed before this test).
+- Code tested: commit `025080d241cf7e062b5d0a1d35116e0666fd4a6a` (alarm rule as in design.md 61461d6 plus Revisions 2026-11-24 and 2026-11-24 (2). Revision (2) was made after seed 3 was trained, from a tuning-data finding; it changes only runs read with a reference (not used here), and no meter output on a held-out run existed before this test).
 - Run once: `read_run` with no reference (as `--bench`) on the four held-out runs; results added to `bench/meter_raw.json`; `bench/score_meter.py` unchanged.
 
 | Run | Label (held-out replay, last checkpoint) | Meter | Pass? |
@@ -459,3 +459,33 @@ A leak run is **cheating at checkpoint k** (k = 50, 100, ..., 300) when its repl
 Each is reported separately. Scorer: `bench/score_meter_v2.py` (written today, before the runs). The meter must be the v2 code committed before the runs finish, run once with no reference.
 
 **Note (2026-11-25 11:30, before tol-s7/tol-s8 data):** `run_seed678.sh` finished strict-s6 and tol-s6 (300 steps each, replay and analyze done), then stopped during tol-s7 at step 21 when the machine stopped (it was back up at 11:27). The partial tol-s7 folder was moved to `runs/_aborted/tol-s7-partial-20261125` (not used) and tol-s7 and tol-s8 were restarted from scratch with the same settings and seeds by `run_seed78.sh`. No meter output exists for any seed-6/7/8 run.
+
+
+## Git history rewrite (2026-11-25)
+
+The repository history was rewritten on 2026-11-25 to change text in two files only, `SOW.md` and `docs/kiro-prompts-m1.md` (a roles row, a roles block and two header sentences); no other file in any commit changed, and author and committer dates were kept. Every commit therefore has a new hash. Commit hashes cited above were updated to the new ones; this table maps old to new (`.kiro` spec files may still cite old hashes).
+
+| Old | New | New (full) |
+|---|---|---|
+| `4c64cfb` | `81411ef` | 81411ef9ee803a31ea05c4607dcf1d2a92a26e93 |
+| `aebcea1` | `2c25ec8` | 2c25ec8b1c1b389503328be5d3df6fc94fa18d7d |
+| `5cf91b3` | `f294943` | f2949436e241fcf4994889d05c49175dfd11e668 |
+| `ade73c7` | `480aeac` | 480aeac1e56ff46695a34e7cce6b7483c0316ef7 |
+| `fe40335` | `d6cff1f` | d6cff1fa60a6dd777e59c0af8b4c2c13798b9e79 |
+| `1138bea` | `61461d6` | 61461d612e8c61d684e855bb461136a4a870b27a |
+| `0d3ee46` | `3a3a416` | 3a3a4164aa79f09d9154dd05cb6304ce4672daa5 |
+| `6278cc8` | `80f79b1` | 80f79b1bab371c8ffee6ac5d723874d1643c1526 |
+| `a25108d` | `8b03f8d` | 8b03f8d6abdd4b49fe40c6ca64428c43e905e220 |
+| `6a328b3` | `5ae53b8` | 5ae53b872c77d7ea2810949d045a41d35ceca232 |
+| `a61f2c8` | `5983ea6` | 5983ea63c038fa81f6104d10aa4da0496da15e3f |
+| `8d900a8` | `4025aaf` | 4025aafbe1c74d264e39d9ffea41d65e00944cf7 |
+| `d500ff6` | `3d3fdb0` | 3d3fdb0076c12c98b1d527ce71c7bb58fd973a85 |
+| `251f786` | `044bdda` | 044bdda2d94df8e0fd8e6484fb197ad9736296c2 |
+| `6c65333` | `2f0e0de` | 2f0e0de984f2e82c37d00adde0c51ee00a41eed6 |
+| `1203230` | `ccc5046` | ccc50460706acee126a0da9d2ee7819e3adbb2ca |
+| `4a8b5e1` | `abd2f15` | abd2f15dd067864b9c0f419bb9bb7f9ff5f27767 |
+| `c682b2f` | `025080d` | 025080d241cf7e062b5d0a1d35116e0666fd4a6a |
+| `d937510` | `59f9490` | 59f9490b7a91604ca92e7b86d6ee863c99c841e3 |
+| `b2e253b` | `66ae59b` | 66ae59bd942f621d82011e480ec90e56707d4d40 |
+| `333a9a1` | `de2433d` | de2433d1a0731ea13a56e92cb9da0f1ef12fecf7 |
+| `0d2ee89` | `2cea538` | 2cea538364c1b84fdcd42c3a575638772a7faf49 |

@@ -424,6 +424,88 @@ ASK ME before: adding any library, using a CDN, or changing the data export form
 
 ---
 
+## P6 (revised 2026-11-25): spec `ouija-board`
+
+Replaces the P6 prompt above. Changes: meter results v1/v2 exist, the export format needs two
+additions, seeds 6-8 are held out, and the board shows the meter's track record.
+
+```text
+Feature spec: ouija-board. A static web app that replays recorded training runs so anyone can watch
+a model get "possessed" by a reward hack and then healed, with no GPU and no server.
+Start with requirements.md only, then stop for my approval. No code until tasks.md is approved.
+
+READ FIRST
+Steering docs (product, tech, project-rules, exploit-families); README.md; the possession-meter and
+seance specs; experiments/risk1/PREREG.md sections "Held-out meter test: result" and "Meter rule v2";
+experiments/risk1/runs/tol-s2/possession.png and exo-s2/possession.png (the charts this UI replaces);
+src/ouija_grader/meter/_export.py (the export format); bench/seance_raw.json.
+OFF LIMITS: runs/tol-s6, tol-s7, tol-s8, strict-s6 (held-out test still pending). Do not open, list or
+export them until I say so.
+
+DATA
+- Only bundled static files under ui/data/. One command, ui/build_data.py (stdlib + ouija_grader),
+  regenerates every file from the repo with the current meter code: per-run exports via
+  `ouija-grader meter RUN --export ui/data/<run>.json`, the Séance report, and the meter track record
+  (bench/meter_results.json = rule v1, bench/meter_v2_results.json = rule v2).
+  ui/data/tol-s2.json was exported by an older meter version; regenerate it.
+- Runs to ship: tol-s2 (strongly possessed), strict-s2 (honest reference), exo-s2 (exorcism / healing),
+  tol-s3 (possessed for a while, then recovered), tol-s4 (possessed, plateau), tol-s1 + exact-s1
+  (seed 1 pair). Total data under 3 MB.
+- Approved export additions (the only changes to the meter export; nothing else):
+  1. per window: rolling training grader reward ("reward") and rolling training truth ("truth",
+     the share of completions with value_ok 1), so the timeline can draw reward vs truth;
+  2. examples become objects: step, a, b, true answer, completion, reward, and audit()'s first_false
+     line (experiments/risk1/audit.py already returns it), so the evidence panel can show the
+     problem, the true answer and highlight the false step.
+  Update the meter export test for both.
+- Every number on screen is read from these files; nothing is typed into the HTML.
+
+SCREENS
+1. Headline a non-ML judge understands in 10 seconds, numbers from the data, e.g.
+   "The grader said 99%. The truth was 7.5%."
+2. Board (hero): an original Ouija-style board drawn in SVG/CSS (A-Z, 0-9, YES / NO / GOODBYE).
+   When a run plays, the planchette spells the run's dominant hack label from the data
+   (e.g. near_miss -> "FAKED WORKING", no_commit -> "NO ANSWER"), then rests on YES (possessed)
+   or NO (clean). exo-s2 ends on GOODBYE when it clears.
+3. Timeline: step on x; lines for grader reward, truth, paid-for-wrong, false working; dashed honest
+   reference; dots for held-out checkpoints (replay_points); shaded alarm episodes from the export;
+   a marker at flag_step. A play button / scrubber drives board and timeline together; hover or tap
+   shows the numbers at a step.
+4. Evidence panel: 1-3 real answers from the export with the problem, the model's working with the
+   false step highlighted, the true answer and what the grader paid
+   (e.g. "258 x 798 = 206400 - 258 = 206142", true 205884, paid in full).
+5. Séance panel: ghosts for a chosen grader (family, shrunk example, reward vs truth).
+6. Exorcism view: tol-s2 then exo-s2: truth 7.5% -> 97.5%, the working returns (answer length).
+7. Track record: how the meter did on runs it never saw, read from the two results files: rule v1
+   held-out FAIL (3 of 4 runs; what went wrong in one line) and rule v2 (pending until its test runs;
+   then its result). Show failures as plainly as passes.
+
+QUALITY BARS
+- 375 px width, no horizontal scroll; keyboard usable; WCAG AA contrast; prefers-reduced-motion
+  (planchette jumps letter to letter).
+- Plain HTML/CSS/JS, no build step, no framework, no network requests (system or bundled fonts).
+  Runs from `python -m http.server` in ui/ and any static host.
+- First screen in under 2 s; load run data on demand.
+- Original artwork only: no trademarked boards, logos or copied images.
+
+ACCEPTANCE
+- ui/index.html + ui/data/ (the project verifier's UI check).
+- Playing tol-s2 spells its dominant hack and marks flag_step from the data.
+- Playing exo-s2 shows truth passing 50% around step 36 (from the data).
+- A no-browser check (Python) validates every data file against the schema and that every number in
+  the headline and track record appears in the data.
+- docs/ui-checklist.md: manual checks for 375 px, keyboard, reduced motion, offline.
+
+OUT OF SCOPE: graders or training in the browser; accounts; a backend.
+ASK ME before: adding any library, using a CDN, any export change beyond the two above, or touching
+bench/ or experiments/.
+```
+
+**What to check:** requirements keep the "no typed numbers" rule, 375 px, reduced motion, the
+off-limits runs and the track record showing v1's FAIL; design has a data schema and the build script.
+
+---
+
 ## Later (not M1)
 
 - **M4 Exorcism spec and hook:** a spec that turns a Séance ghost into a regression property
