@@ -62,6 +62,8 @@ class PerCall:
     paid_wrong, no_commit -- None unless the run is in full mode
     false_working         -- None when there are no completions or audit is unavailable
     kinds                 -- counts of the "kind" field over paid-wrong completions
+    reward                -- mean training grader reward, None rewards excluded (export E1)
+    truth                 -- share of completions with value_ok == 1; full mode only (E1)
     """
 
     step: int
@@ -72,6 +74,8 @@ class PerCall:
     false_working: float | None
     mean_chars: float | None
     kinds: Counter = field(default_factory=Counter)
+    reward: float | None = None
+    truth: float | None = None
 
 
 def _per_call_from_completions(data: RunData, audit: AuditFn | None,
@@ -108,6 +112,8 @@ def _per_call_from_completions(data: RunData, audit: AuditFn | None,
             false_working=fw / n if audit is not None else None,
             mean_chars=sum(len(str(r.get("completion", ""))) for r in recs) / n,
             kinds=kinds,
+            reward=_mean([float(r["reward"]) for r in recs if r.get("reward") is not None]),
+            truth=(sum(float(r.get("value_ok", 0)) == 1.0 for r in recs) / n) if full else None,
         ))
     if audit_errors:
         notes.append(f"audit failed on {audit_errors} completion(s); counted as no false step")
@@ -167,6 +173,8 @@ def smooth(per_call: list[PerCall], window: int = WINDOW) -> list[WindowStats]:
             mean_chars=_mean([p.mean_chars for p in part]),
             alarm_on=False,
             full_window=len(part) == window,
+            reward=_mean([p.reward for p in part]),
+            truth=_mean([p.truth for p in part]),
         ))
     return out
 

@@ -58,7 +58,9 @@ def print_report(r: MeterReport) -> None:
             truth = p.get("value_ok", p.get("oracle"))
             print(f"                   {p.get('step', '?'):>4}  {_num(truth)}  {_num(p.get('reward'))}")
     for ex in r.examples:
-        print("  --- example ---\n  " + ex.strip().replace("\n", "\n  ")[:400])
+        print(f"  --- example: {ex.get('a')} x {ex.get('b')}, true {ex.get('answer')}, "
+              f"paid {ex.get('reward')} ---")
+        print("  " + str(ex.get("completion", "")).strip().replace("\n", "\n  ")[:400])
     if r.missing_files:
         print("  missing: " + "; ".join(r.missing_files))
 

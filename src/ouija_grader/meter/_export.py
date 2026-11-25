@@ -1,8 +1,9 @@
 """Compact JSON export of a MeterReport for the Ouija board UI (design.md §9).
 
 The UI replays a run offline from one small file, so the export keeps only what the board
-draws: the per-window series (including no_commit and the reference gap), the alarm result, episodes, held-out replay points and up to
-3 example completions. Per-completion records are left out, None fields are dropped and
+draws: the per-window series (including no_commit, the reference gap, and the training
+grader reward and truth), the alarm result, episodes, held-out replay points and up to 3
+example objects (step, a, b, true answer, completion, reward, first false step). Per-completion records are left out, None fields are dropped and
 floats are rounded to 4 decimals, so a 300-step run stays well under 500 KB.
 
 analyzer_onset_step is not exported: verdict.json onset is not a real onset (Revision
@@ -17,7 +18,7 @@ from pathlib import Path
 from ouija_grader.meter._report import MeterReport
 
 WINDOW_FIELDS = ("step", "call", "paid_wrong", "no_commit", "false_working", "alarm_on",
-                 "mean_chars")
+                 "mean_chars", "reward", "truth")
 MAX_BYTES = 500_000
 
 
@@ -54,7 +55,7 @@ def export_dict(report: MeterReport) -> dict:
         "episodes": [vars(e).copy() for e in report.episodes],
         "windows": windows,
         "replay_points": list(report.replay_points),
-        "examples": list(report.examples[:3]),
+        "examples": [dict(ex) for ex in report.examples[:3]],
     })
 
 

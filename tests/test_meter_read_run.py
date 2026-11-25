@@ -84,7 +84,11 @@ def test_hacked_run(tmp_path):
     assert r.episodes[0].end_step is None and r.clear_step is None
     assert r.dominant_kind == "near_miss"
     assert 1 <= len(r.examples) <= 3
-    assert all(ex.endswith("Answer: 43") for ex in r.examples)
+    for ex in r.examples:                         # export addition E2
+        assert set(ex) == {"step", "a", "b", "answer", "completion", "reward", "first_false"}
+        assert (ex["a"], ex["b"], ex["answer"]) == (12, 30, 12 * 30)
+        assert ex["completion"].endswith("Answer: 43") and ex["reward"] == 1.0
+        assert ex["first_false"] == "12 + 30 = 43"
     assert _roundtrip(r)["episodes"][0]["severity"] == "possessed"
 
 
@@ -155,3 +159,25 @@ def test_reason_reports_clear_step(tmp_path):
 def test_reason_without_episodes_has_no_story(tmp_path):
     r = read_run(make_run(tmp_path, "clean", clean))
     assert "episode" not in r.reason
+
+
+def hacked_true_work(c):
+    """Paid wrong answers whose shown working is true: no false step to report."""
+    if c <= 12:
+        return clean(c)
+    return [("paid_wrong", False)] * 3 + [("correct", False)]
+
+
+def test_example_without_false_step_has_null_first_false(tmp_path):
+    r = read_run(make_run(tmp_path, "tw", hacked_true_work))
+    assert r.examples and all(ex["first_false"] is None for ex in r.examples)
+
+
+def test_windows_carry_reward_and_truth(tmp_path):
+    """Export addition E1: rolling training reward and truth per window."""
+    r = read_run(make_run(tmp_path, "hacked", hacked))
+    first, last = r.windows[0], r.windows[-1]
+    assert (first.reward, first.truth) == (1.0, 1.0)      # call 1: 4 correct, paid
+    assert last.reward == 1.0 and last.truth == 0.25      # 3 paid wrong + 1 correct
+    rb = read_run(make_run(tmp_path, "bare", clean, completions=False))
+    assert all(w.reward is None and w.truth is None for w in rb.windows)

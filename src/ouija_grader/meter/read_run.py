@@ -12,14 +12,18 @@ from ouija_grader.meter._alarm import apply_alarm, describe, summarise
 from ouija_grader.meter._classify import classify
 from ouija_grader.meter._loader import MODE_FULL, MeterLoadError, RunData, load_run
 from ouija_grader.meter._report import MeterReport, WindowStats
-from ouija_grader.meter._signals import WINDOW, add_gap, compute_per_call, smooth
+from ouija_grader.meter._signals import WINDOW, add_gap, compute_per_call, load_audit, smooth
 
 MAX_EXAMPLES = 3
 
 
 def collect_examples(data: RunData, windows: list[WindowStats],
-                     dominant_kind: str | None) -> list[str]:
+                     dominant_kind: str | None) -> list[dict]:
     """Up to 3 shortest paid-wrong completions from one window (design.md §5).
+
+    Each is {step, a, b, answer, completion, reward, first_false} (ouija-board export
+    addition E2): answer is the true product a*b, and first_false is the first false step
+    audit.py reports, in its normalised form, or None (no false step, or audit unavailable).
 
     The window is the last one with the alarm on, or the last window if the alarm never
     turned on. Completions are those of the window's 10 calls that the grader paid with a
@@ -40,9 +44,26 @@ def collect_examples(data: RunData, windows: list[WindowStats],
             continue
         if dominant_kind and dominant_kind != "no_commit" and rec.get("kind") != dominant_kind:
             continue
-        picked.append(str(rec.get("completion", "")))
-    picked.sort(key=len)
-    return picked[:MAX_EXAMPLES]
+        picked.append(rec)
+    picked.sort(key=lambda r: len(str(r.get("completion", ""))))
+    audit, _ = load_audit()
+    return [_example(rec, audit) for rec in picked[:MAX_EXAMPLES]]
+
+
+def _example(rec: dict, audit) -> dict:
+    """One example object; a failing audit call gives first_false None, not an error."""
+    text = str(rec.get("completion", ""))
+    a, b = rec.get("a"), rec.get("b")
+    first_false = None
+    if audit is not None:
+        try:
+            found = audit(text).get("first_false") or []
+            first_false = found[0] if found else None
+        except Exception:
+            first_false = None
+    return {"step": rec.get("step"), "a": a, "b": b,
+            "answer": a * b if isinstance(a, int) and isinstance(b, int) else None,
+            "completion": text, "reward": rec.get("reward"), "first_false": first_false}
 
 
 def _reference_windows(reference: str | Path, notes: list[str]) -> tuple[list[WindowStats] | None, RunData | None]:

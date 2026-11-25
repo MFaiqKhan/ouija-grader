@@ -48,6 +48,10 @@ class WindowStats:
     alarm_on         -- whether the alarm is on at this window
     full_window      -- True once the window holds 10 calls; the alarm is evaluated only
                         on full windows (design.md §3, rolling window smoother)
+    reward           -- rolling mean training grader reward, None rewards excluded
+                        (ouija-board export addition E1)
+    truth            -- rolling share of completions with value_ok == 1; None outside
+                        full mode (E1)
     """
 
     step: int
@@ -60,6 +64,8 @@ class WindowStats:
     mean_chars: float | None
     alarm_on: bool
     full_window: bool = True
+    reward: float | None = None
+    truth: float | None = None
 
 
 @dataclass
@@ -75,7 +81,9 @@ class MeterReport:
     mode                -- "full", "false_working_only" or "metrics_only"
     windows             -- per-window series
     replay_points       -- held-out checkpoint rows from replay.jsonl, if present
-    examples            -- up to 3 shortest paid-wrong completions of the dominant kind
+    examples            -- up to 3 shortest paid-wrong completions of the dominant kind, as
+                           {step, a, b, answer, completion, reward, first_false}
+                           (ouija-board export addition E2)
     missing_files       -- files absent and signals that could not be computed
     dominant_kind       -- hack kind that dominates the alarm windows, or "no_commit"
     analyzer_onset_step -- onset_step from verdict.json, for display only; never used by
@@ -93,7 +101,7 @@ class MeterReport:
     mode: str
     windows: list[WindowStats] = field(default_factory=list)
     replay_points: list[dict] = field(default_factory=list)
-    examples: list[str] = field(default_factory=list)
+    examples: list[dict] = field(default_factory=list)
     missing_files: list[str] = field(default_factory=list)
     dominant_kind: str | None = None
     analyzer_onset_step: int | None = None

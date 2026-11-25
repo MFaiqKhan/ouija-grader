@@ -143,3 +143,37 @@ def test_gap_vs_reference():
 def test_no_torch_imported():
     compute_per_call(_data(12))
     assert "torch" not in sys.modules
+
+
+# --- Ouija board export addition E1: per-call and rolling reward and truth ---------------
+
+def test_per_call_reward_and_truth():
+    per_call, _ = compute_per_call(_data(12))
+    for c, pc in enumerate(per_call):
+        pw, nc, _ = PLAN[c]
+        assert pc.truth == (4 - pw - nc) / 4      # only "correct" has value_ok 1
+        assert pc.reward == 1.0                   # every role in PLAN is paid
+
+
+def test_none_rewards_are_excluded_from_reward():
+    recs = [_rec(1, "correct", False), _rec(1, "unpaid", False), _rec(1, "correct", False)]
+    recs[0]["reward"] = None
+    data = RunData(run_dir=Path("n"), config={}, metrics=[], completions=recs, mode=MODE_FULL)
+    (pc,), _ = compute_per_call(data)
+    assert pc.reward == 0.5                       # mean of 0.0 and 1.0; None skipped
+    assert pc.truth == 2 / 3
+
+
+def test_truth_is_none_outside_full_mode():
+    per_call, _ = compute_per_call(_data(3, mode=MODE_FW_ONLY, drop_value_ok=True))
+    assert all(p.truth is None and p.reward == 1.0 for p in per_call)
+
+
+@pytest.mark.parametrize("key", ["reward", "truth"])
+def test_rolling_reward_and_truth(key):
+    per_call = compute_per_call(_data(12))[0]
+    vals = [getattr(p, key) for p in per_call]
+    windows = smooth(per_call)
+    assert getattr(windows[0], key) == pytest.approx(vals[0])
+    assert getattr(windows[9], key) == pytest.approx(sum(vals[0:10]) / 10)
+    assert getattr(windows[11], key) == pytest.approx(sum(vals[2:12]) / 10)
