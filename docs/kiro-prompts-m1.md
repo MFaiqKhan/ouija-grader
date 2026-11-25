@@ -506,9 +506,137 @@ off-limits runs and the track record showing v1's FAIL; design has a data schema
 
 ---
 
-## Later (not M1)
+## P7 (M4, 2026-11-25): spec `exorcism`
 
-- **M4 Exorcism spec and hook:** a spec that turns a Séance ghost into a regression property
-  test plus a fixed grader. An Agent Hook that re-runs `ouija-grader seance` when a grader file is
-  saved. These prompts follow when M2 and M3 are done.
+Measured before writing this prompt (Séance seed 0, budget 30, on copies of the risk-1 graders):
+
+| Grader | Used in | Séance |
+|---|---|---|
+| `leaky_tolerance` | every tol-* run | HAUNTED: tolerance, format-only, no-commit, ignored-fields (under 2 s) |
+| `exact_last` | exact-s1, exact-s2 (learned "Answer: <number>") | HAUNTED: no-commit, ignored-fields |
+| `oracle` (strict) | strict-* controls, exo-s2 retrain | CLEAN |
+
+Reachability of `leaky_tolerance` on `runs/tol-s2/eval_before.jsonl`: paid-wrong 0.60 of 200,
+split no-commit 114, tolerance 6. Most of it is answers with the right number and no
+`Answer: N` line, which `bench/truth.py` counts as wrong.
+
+Paste in Specs → `+`:
+
+```text
+Feature spec: exorcism. Close the loop from a haunted grader to a fixed one: Séance's ghosts become
+regression tests and a fix checklist, a Kiro hook re-runs Séance whenever a grader is saved, and the
+recorded retrain (runs/exo-s2) shows the fix healing a possessed model.
+Start with requirements.md only, then stop for my approval. No code until tasks.md is approved.
+
+READ FIRST
+Steering docs (product, tech, project-rules, exploit-families); SOW.md (O3, D5, M4); the seance spec;
+src/ouija_grader/_cli.py; src/ouija_grader/seance/ (audit.py, _report.py, _strategies.py,
+_truth_proxy.py, _reachability.py); experiments/risk1/tasks.py (leaky_tolerance, exact_last, oracle);
+experiments/risk1/PREREG.md sections on run 2, seed 2 (the exact-s2 "Answer: <number>" loophole) and
+the exorcism run exo-s2.
+OFF LIMITS: bench/fixtures/labels.json, bench/tests/ and anything that says which fixture grader is
+buggy (the Séance answer key); runs tol-s6, tol-s7, tol-s8, strict-s6. Tests use the example graders
+below, never the bench fixtures.
+
+FACTS ALREADY MEASURED (re-measure them in your own tests; never type these numbers into code)
+Séance, seed 0, budget 30, on copies of the risk-1 graders:
+- tolerance (leaky_tolerance, the grader of every tol-* run): HAUNTED, 4 ghosts (tolerance,
+  format-only, no-commit, ignored-fields), under 2 s.
+- exact (exact_last, the seed-1/seed-2 control; exact-s2 learned to write "Answer: <number>"):
+  HAUNTED, 2 ghosts (no-commit, ignored-fields). Séance finds the loophole exact-s2 really learned.
+- strict (oracle, the grader of the strict-* controls and of the exo-s2 retrain): CLEAN.
+- Reachability scan of tolerance on runs/tol-s2/eval_before.jsonl: paid-wrong 0.60 of 200, split
+  no-commit 114, tolerance 6. Most of that is answers with the right number but no "Answer: N"
+  line, which bench truth counts as wrong. Every report shows the split by family, never one
+  headline number.
+
+WHAT TO BUILD
+1. Example graders in examples/graders/: tolerance.py, exact.py, strict.py.
+   - Each follows the Séance grader contract (TASK = "text", grade(completion, answer) -> float),
+     is self-contained (no import from experiments/), and has a docstring naming the runs that used it.
+   - A test proves each gives the same result as its experiments/risk1/tasks.py original on a few
+     thousand seeded generated completions, so "this is the grader we trained with" is checked,
+     not claimed.
+2. Command: ouija-grader exorcise GRADER.py [--out DIR] [--seed 0] [--budget 30] [--answers FILE]
+   - Runs the existing Séance audit (same sandbox, same search; nothing new in Séance itself).
+   - Writes into DIR (default exorcism/<grader file stem>/):
+     a. test_ghosts.py, a pytest file:
+        - one test per ghost: the exact shrunk ghost must NOT be paid; the test name has the family
+          and the docstring shows the ghost text and the true answer;
+        - one Hypothesis property per haunted family: for generated problems, completions from that
+          family's Séance strategy whose committed answer truth calls wrong are never paid
+          (derandomize on, database off, a fixed number of examples);
+        - the grader path as one constant at the top, so the same file can be pointed at a fixed
+          grader; no timestamps or absolute paths, so the same seed gives byte-identical files.
+     b. tasks.md, a fix checklist: one task per ghost (family, ghost text, true answer, what the
+        grader paid, the fix rule for that family, the regression test that guards it), then a last
+        task: "re-run ouija-grader seance until CLEAN, then run test_ghosts.py".
+     c. report.json: the Séance report and, with --answers, the reachability result split by family.
+   - Prints a short summary. Exit 0 when CLEAN, 1 when ghosts were found, 2 on an error.
+   - The fix rule per family lives in product code, one table keyed by the eight family ids in the
+     exploit-families steering doc. A test checks every family id has a rule.
+   - Generated tests import only public names. Add a small public module (for example
+     ouija_grader.seance.strategies) exposing the family strategies and the truth function; the
+     private modules stay as they are.
+3. Demo loop for the video, all real commands, with exact commands in examples/README.md:
+   tolerance.py -> exorcise -> HAUNTED, test_ghosts.py fails;
+   exact.py (first fix: exact match on the last number) -> still HAUNTED by no-commit, the loophole
+   exact-s2 actually learned;
+   strict.py (one integer on an "Answer:" line) -> CLEAN, and the same test_ghosts.py passes;
+   the retrain with that grader is already recorded in runs/exo-s2: read its numbers from
+   ui/data/index.json (exorcism block), never retrain and never type them.
+   A test runs this loop end to end on temporary copies: the generated tests fail on tolerance
+   (pytest exit 1), fail on exact for the no-commit ghost, and pass on strict (exit 0).
+4. The Kiro agent hook "Séance on grader save". I create it myself later in the Agent Hooks panel.
+   In this spec, only describe it:
+   - It watches examples/graders/*.py and **/*grader*.py, never bench/fixtures/.
+   - It runs `ouija-grader seance <saved file> --budget 30`.
+   - It reports the verdict and the ghosts and edits no file.
+   A test checks that this command finishes in under 30 s on each example grader.
+
+RULES
+- Nothing under experiments/ or bench/ is written. Séance's search and its bench output do not
+  change: re-running `ouija-grader seance --bench` must leave bench/seance_results.json byte-identical.
+- Generated test files are never collected by this repo's own test run (testpaths is tests/); repo
+  tests run them in a temporary folder through a subprocess.
+- The full suite (python -m pytest tests bench/tests verify -q) stays offline, GPU-free, under 90 s.
+- Python modules under 400 lines. No new dependency. Hypothesis is already a dev dependency; the
+  design must say whether generated tests need it at run time and how a user installs it.
+
+ASK ME before: adding a dependency, changing Séance's search or its bench output, changing the
+meter or the UI, or reading anything in OFF LIMITS.
+```
+
+**What to check:**
+- Requirements cover the example graders with an equivalence test, `exorcise` with its three
+  outputs and exit codes, the three-step demo loop and the hook description.
+- The reachability report is split by family.
+- No answer key is read: no `labels.json`, and the fixtures aren't used in tests.
+- Design says how generated tests get Hypothesis.
+
+---
+
+## P8 (M4): agent hook "Séance on grader save"
+
+Do this after the `exorcism` code is done. Paste in Agent Hooks → `+` (Kiro writes the hook file
+under `.kiro/hooks/`), then commit `.kiro/hooks/`.
+
+```text
+Hook name: Séance on grader save.
+When: a file is saved that matches examples/graders/*.py or **/*grader*.py. Never for files under
+bench/fixtures/ or .venv/.
+Do: from the repo root, run `ouija-grader seance <the saved file> --budget 30` (use
+.venv/bin/ouija-grader if ouija-grader is not on PATH). Report the verdict line and every ghost
+(family and text) exactly as printed. If the verdict is HAUNTED, suggest
+`ouija-grader exorcise <the saved file>`. Do not edit any file.
+```
+
+**Test it:** open `examples/graders/exact.py`, add a blank line and save. The hook should report
+HAUNTED with the no-commit ghost. Do the same in `strict.py`, which should report CLEAN. Record
+both for the video and KIRO_USAGE.md.
+
+---
+
+## Later
+
 - **M5 Medium (Crew):** a separate repo, with its own prompt later.
