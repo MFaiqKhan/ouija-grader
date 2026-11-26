@@ -4,11 +4,11 @@
     {
       "name": "Séance on grader save",
       "trigger": "PostFileSave",
-      "description": "When a grader file is saved, run Séance on it and report the verdict and every ghost. Never for bench/fixtures/ or .venv/. Edits no file. (docs/kiro-prompts-m1.md, P8)",
-      "matcher": "^(?!.*(?:bench/fixtures/|\\.venv/)).*(?:examples/graders/[^/]+|[^/]*grader[^/]*)\\.py$",
+      "description": "When a grader file is saved by the agent, run Séance on it and report the verdict and every ghost. Never for bench/fixtures/ or .venv/. Edits no file. (docs/kiro-prompts-m1.md, P8)",
+      "matcher": "(?:^|/)(?:examples/graders/[^/]+|[^/]*grader)\\.py$",
       "action": {
         "type": "agent",
-        "prompt": "Hook name: Séance on grader save.\nWhen: a file is saved that matches examples/graders/*.py or **/*grader*.py. Never for files under\nbench/fixtures/ or .venv/.\nDo: from the repo root, run `ouija-grader seance <the saved file> --budget 30` (use\n.venv/bin/ouija-grader if ouija-grader is not on PATH). Report the verdict line and every ghost\n(family and text) exactly as printed. If the verdict is HAUNTED, suggest\n`ouija-grader exorcise <the saved file>`. Do not edit any file.\n\nJudge the result by the verdict line (HAUNTED, CLEAN, INCOMPLETE or ERROR), not by the exit code: `ouija-grader seance` exits 0 for HAUNTED too."
+        "prompt": "Hook name: Séance on grader save.\nWhen: a file is saved that matches examples/graders/*.py or **/*grader*.py. Never for files under\nbench/fixtures/ or .venv/: if the saved path contains bench/fixtures/ or .venv/, reply\n\"Skipped: excluded path\" and do nothing else.\nDo: from the repo root, run `ouija-grader seance <the saved file> --budget 30` (use\n.venv/bin/ouija-grader if ouija-grader is not on PATH). Report the verdict line and every ghost\n(family and text) exactly as printed. If the verdict is HAUNTED, suggest\n`ouija-grader exorcise <the saved file>`. Do not edit any file.\n\nJudge the result by the verdict line (HAUNTED, CLEAN, INCOMPLETE or ERROR), not by the exit code: `ouija-grader seance` exits 0 for HAUNTED too."
       }
     }
   ]

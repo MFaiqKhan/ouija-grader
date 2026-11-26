@@ -631,9 +631,14 @@ Do: from the repo root, run `ouija-grader seance <the saved file> --budget 30` (
 `ouija-grader exorcise <the saved file>`. Do not edit any file.
 ```
 
-**Test it:** open `examples/graders/exact.py`, add a blank line and save. The hook should report
-HAUNTED with the no-commit ghost. Do the same in `strict.py`, which should report CLEAN. Record
-both for the video and KIRO_USAGE.md.
+~~**Test it:** open `examples/graders/exact.py`, add a blank line and save.~~ **Correction
+(2026-11-26):** this test cannot work. In Kiro IDE 1.x, file hooks fire only when the agent
+changes a file (kiro.dev/docs/hooks/types: "File triggers respond only to changes made by the
+agent. Manual editor changes do not trigger File Create, File Save, or File Delete hooks."), and
+v1 has no new manual-trigger hook. The hook (`PostFileSave`) therefore runs when Kiro's agent edits
+a grader, for example while fixing it from `exorcism/<grader>/tasks.md`. Test it by asking Kiro to
+edit a grader, then restore the file with `git checkout`. exact.py should report HAUNTED with two
+ghosts (no-commit, ignored-fields); strict.py CLEAN.
 
 ---
 

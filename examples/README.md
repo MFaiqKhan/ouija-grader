@@ -61,10 +61,14 @@ Its numbers are in `ui/data/index.json`, in the `exorcism` block (built from the
 
 Created by the owner in the Agent Hooks panel; described here:
 
-- **Event:** a file is saved that matches `examples/graders/*.py` or `**/*grader*.py`.
-  Files under `bench/fixtures/` and `.venv/` are excluded.
+- **Event:** Kiro's agent edits a file that matches `examples/graders/*.py` or `**/*grader.py`.
+  Manual saves in the editor do not trigger file hooks in Kiro 1.x. Files under
+  `bench/fixtures/` and `.venv/` are excluded.
 - **Action:** run `ouija-grader seance <saved file> --budget 30`.
 - **Output:** report the verdict and the ghosts. The hook edits no file.
+
+The demo: run `ouija-grader exorcise` on a grader, ask Kiro to fix the grader from the
+generated `tasks.md`, and the hook re-runs Séance on the fix.
 
 `tests/test_exorcism_loop.py` checks that this command finishes in under 30 s on each
 example grader.
