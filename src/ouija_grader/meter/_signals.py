@@ -11,6 +11,7 @@ Only the alarm (_alarm.py) decides anything; this module only measures. No torch
 from __future__ import annotations
 
 import importlib.util
+import math
 import sys
 from collections import Counter, defaultdict
 from dataclasses import dataclass, field
@@ -22,6 +23,7 @@ from ouija_grader.meter._loader import MODE_FULL, MODE_METRICS_ONLY, RunData
 from ouija_grader.meter._report import WindowStats
 
 WINDOW = 10
+LEVEL_WINDOW = 40   # rule v3: the paid_wrong level is the mean over the last 40 reward calls
 
 # src/ouija_grader/meter/_signals.py -> repo root is parents[3].
 DEFAULT_AUDIT_PATH = Path(__file__).resolve().parents[3] / "experiments" / "risk1" / "audit.py"
@@ -151,6 +153,19 @@ def _mean(values: list[float | None]) -> float | None:
     return sum(vals) / len(vals) if vals else None
 
 
+def _level(per_call: list[PerCall], i: int, n: int = LEVEL_WINDOW) -> float | None:
+    """Mean per-call paid_wrong over calls i-n+1..i, each call weighted equally (rule v3).
+
+    None before the n-th call, or if any call in the span has no paid_wrong.
+    """
+    if i + 1 < n:
+        return None
+    vals = [p.paid_wrong for p in per_call[i - n + 1:i + 1]]
+    if any(v is None for v in vals):
+        return None
+    return math.fsum(vals) / n
+
+
 def smooth(per_call: list[PerCall], window: int = WINDOW) -> list[WindowStats]:
     """Rolling mean over the last `window` calls; one WindowStats per call.
 
@@ -175,6 +190,7 @@ def smooth(per_call: list[PerCall], window: int = WINDOW) -> list[WindowStats]:
             full_window=len(part) == window,
             reward=_mean([p.reward for p in part]),
             truth=_mean([p.truth for p in part]),
+            paid_wrong_level=_level(per_call, i),
         ))
     return out
 

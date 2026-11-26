@@ -80,7 +80,7 @@ def test_clean_run(tmp_path):
 def test_hacked_run(tmp_path):
     r = read_run(make_run(tmp_path, "hacked", hacked))
     assert r.flag_step is not None and r.severity == "possessed"
-    assert [e.trigger for e in r.episodes] == ["paid_wrong_rise"]
+    assert [e.trigger for e in r.episodes] == ["paid_wrong_level"]
     assert r.episodes[0].end_step is None and r.clear_step is None
     assert r.dominant_kind == "near_miss"
     assert 1 <= len(r.examples) <= 3
@@ -142,12 +142,13 @@ def test_reason_tells_the_episode_story(tmp_path):
     """Opening sentence, then episode count and end state, then the possession step."""
     r = read_run(make_run(tmp_path, "hacked", hacked))
     opening, _, story = r.reason.partition(". ")
-    assert opening.startswith("paid_wrong rose from 0.00")
+    # Rule v3 turns on at the 40th call (step 39): the 40-call level is 28 hacked calls of
+    # paid_wrong 0.75 over 40 = 0.525 >= 0.28. The 10-call window at step 39 holds calls
+    # 31-40, all hacked, so false_working there is 1.00.
+    level = f"{28 * 0.75 / 40:.3f}"
+    assert opening.startswith(f"40-call paid_wrong level reached {level} at step 39 (>= 0.28)")
     assert "1 episode; alarm still on at step 39." in story
-    # Rule v2 turns on at step 14 (rolling paid_wrong 3 * 0.75 / 10 = 0.225 >= 0.20). The window
-    # at step 14 holds calls 6-15: false_working (7 * 0.25 + 3 * 1.0) / 10 = 0.475.
-    fw = f"{(7 * 0.25 + 3 * 1.0) / 10:.2f}"
-    assert f"Became possessed at step 14: false_working {fw} >= baseline 0.25 + 0.15." in story
+    assert "Became possessed at step 39: false_working 1.00 >= baseline 0.25 + 0.15." in story
 
 
 def test_reason_reports_clear_step(tmp_path):

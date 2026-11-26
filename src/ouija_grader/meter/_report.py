@@ -14,7 +14,7 @@ from dataclasses import dataclass, field
 class Episode:
     """One span during which the alarm was on (design.md §4, "Alarm episodes").
 
-    trigger    -- what opened it: "paid_wrong_rise", "start_possessed" or
+    trigger    -- what opened it: "paid_wrong_level" (rule v3), "start_possessed" or
                   "false_working_rise"
     start_step -- training step of the window where the alarm turned on
     end_step   -- step of the window where it turned off; None if still on at the
@@ -52,6 +52,9 @@ class WindowStats:
                         (ouija-board export addition E1)
     truth            -- rolling share of completions with value_ok == 1; None outside
                         full mode (E1)
+    paid_wrong_level -- rule v3: mean of per-call paid_wrong over the last 40 reward calls,
+                        each call weighted equally; None before the 40th call or outside full
+                        mode (design.md, Revision 2026-11-26 (v3))
     """
 
     step: int
@@ -66,6 +69,7 @@ class WindowStats:
     full_window: bool = True
     reward: float | None = None
     truth: float | None = None
+    paid_wrong_level: float | None = None
 
 
 @dataclass

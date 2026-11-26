@@ -23,7 +23,7 @@ def test_meter_prints_severity_and_episodes(tmp_path, capsys):
     assert _main(["meter", str(run)]) == 0
     out = capsys.readouterr().out
     assert "hacked: severity possessed" in out
-    assert "episode 1: paid_wrong_rise" in out and "still on" in out
+    assert "episode 1: paid_wrong_level" in out and "still on" in out
     assert "onset" not in out.lower() and "early flag" not in out.lower()
 
 

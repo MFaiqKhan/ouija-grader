@@ -1,13 +1,13 @@
-"""The Possession meter alarm rule (design.md §4, with the 2026-11-24 revision).
+"""The Possession meter alarm rule (design.md §4, with its revisions; rule v3 since 2026-11-26).
 
 Turns the smoothed windows from _signals into alarm episodes, warnings and a one-sentence
-reason. Every threshold below is the one written in design.md §4; changing one requires a
+reason. Every threshold below is the one written in design.md; changing one requires a
 dated Revision there first. The rule never reads analyzer_onset_step: verdict.json onset
 is not a real onset (Revision 2026-11-24).
 
 Three independent tracks can open episodes:
-- paid_wrong_rise (full mode): the rate of paid wrong answers rises over the run's own
-  first window;
+- paid_wrong_level (full mode, rule v3): the mean rate of paid wrong answers over the last
+  40 reward calls is high, with no baseline and no reference;
 - false_working_rise (false-working-only mode): shown arithmetic gets worse, no answer key;
 - start_possessed (any mode with S3): false working is already far above an untrained
   model in the first window, for runs that start from a possessed checkpoint. It opens on
@@ -25,12 +25,15 @@ from ouija_grader.meter._loader import MODE_FULL, MODE_FW_ONLY, MODE_METRICS_ONL
 from ouija_grader.meter._report import Episode, WindowStats
 from ouija_grader.meter._signals import baselines
 
-# Full mode (design.md §4, "The rule"), rule v2 (Revision 2026-11-25 (v2)): on at a rise of
-# 0.20 (v1: 0.25), off below 0.00 (v1: 0.10). FW_CONFIRM is unchanged.
-PW_ON, PW_OFF, FW_CONFIRM = 0.20, 0.00, 0.15
-# Rolling means are float averages, so a window that returns exactly to the baseline can
-# differ from it by about 1e-17. Comparisons with PW_ON and PW_OFF allow this much, so an
-# exact return to baseline (rise 0) is not "below 0.00" by rounding noise.
+# Full mode, rule v3 (design.md, Revision 2026-11-26 (v3)): the paid_wrong_level track
+# replaces v2's paid_wrong_rise track. The level is the mean per-call paid_wrong over the
+# last 40 reward calls (WindowStats.paid_wrong_level). On at >= 0.28, off below 0.255, hold
+# in between; no baseline and no reference. FW_CONFIRM (severity) is unchanged.
+# (v2 was on at a rise of 0.20 and off below 0.00 over the first window; v1 0.25 / 0.10.)
+PL_ON, PL_OFF, FW_CONFIRM = 0.28, 0.255, 0.15
+PL_TRIGGER = "paid_wrong_level"
+# Means are float sums, so a level that is exactly at a threshold can differ from it by
+# about 1e-17. Both comparisons allow 1e-9, as in v2.
 EPS = 1e-9
 # False-working-only mode.
 FWO_RISE_ON, FWO_FLOOR, FWO_OFF = 0.25, 0.65, 0.10
@@ -127,22 +130,27 @@ def apply_alarm(windows: list[WindowStats], mode: str,
             res.warnings.append(
                 f"Grader pays wrong answers before training: {bpw * 100:.0f}%. "
                 f"Run Séance on this grader before interpreting the meter.")
-        rise = lambda w: w.paid_wrong - bpw  # noqa: E731
+        lvl = lambda w: w.paid_wrong_level  # noqa: E731
         confirm = None if bfw is None else (
             lambda w: w.false_working is not None and w.false_working >= bfw + FW_CONFIRM)
-        eps = _track(windows, "paid_wrong_rise", lambda w: rise(w) >= PW_ON - EPS,
-                     lambda w: rise(w) < PW_OFF - EPS, confirm, res.confirmed)
+        on = lambda w: lvl(w) is not None and lvl(w) >= PL_ON - EPS  # noqa: E731
+        off = lambda w: lvl(w) is not None and lvl(w) < PL_OFF - EPS  # noqa: E731
+        eps = _track(windows, PL_TRIGGER, on, off, confirm, res.confirmed)
         res.episodes += eps
-        res.clear_levels["paid_wrong_rise"] = lambda w: rise(w) < PW_OFF - EPS
-        top = max(full, key=rise)
+        res.clear_levels[PL_TRIGGER] = off
+        levelled = [w for w in full if lvl(w) is not None]
         if eps:
             w0 = next(w for w in full if w.step == eps[0].start_step)
-            parts.append(f"paid_wrong rose from {bpw:.2f} to {w0.paid_wrong:.2f} at step "
-                         f"{w0.step} (rise {rise(w0):.2f} >= {PW_ON}), false_working "
-                         f"{_f(w0.false_working)} vs baseline {_f(bfw)}")
+            parts.append(f"40-call paid_wrong level reached {lvl(w0):.3f} at step {w0.step} "
+                         f"(>= {PL_ON}), false_working {_f(w0.false_working)} vs first window "
+                         f"{_f(bfw)}")
+        elif levelled:
+            top = max(levelled, key=lvl)
+            parts.append(f"40-call paid_wrong level stayed below {PL_ON} (max {lvl(top):.3f} "
+                         f"at step {top.step})")
         else:
-            parts.append(f"paid_wrong rise stayed below {PW_ON} (max {rise(top):.2f} at "
-                         f"step {top.step})")
+            parts.append("fewer than 40 reward calls: the 40-call paid_wrong level is not "
+                         "evaluated yet")
         nc = [w for w in full if w.no_commit is not None and w.no_commit >= NO_COMMIT_NOTE]
         if nc:
             res.dominant_kind = "no_commit"

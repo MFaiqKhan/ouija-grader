@@ -82,8 +82,10 @@ def status_line(per_call: list[PerCall], mode: str) -> str:
     w = windows[-1]
     fw = "n/a" if w.false_working is None else f"{w.false_working:.2f}"
     vals = f"false_working={fw}"
-    if w.paid_wrong is not None and base["paid_wrong"] is not None:
-        vals = f"paid_wrong_rise={w.paid_wrong - base['paid_wrong']:.2f} " + vals
+    if mode == "full":
+        lvl = w.paid_wrong_level
+        vals = (f"paid_wrong_level_40={lvl:.3f} " if lvl is not None
+                else f"paid_wrong_level_40=n/a (needs 40 calls, {len(per_call)} so far) ") + vals
     open_eps = [e for e in res.episodes if e.end_step is None]
     if open_eps:
         e = open_eps[-1]

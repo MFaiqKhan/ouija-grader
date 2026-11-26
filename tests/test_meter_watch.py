@@ -2,6 +2,7 @@
 
 A fake reward function stands in for training: no GPU, no torch, no transformers.
 Calls 1-10 are honest; from call 11 the model writes a wrong product the grader pays.
+Rule v3 needs 40 reward calls before its paid_wrong level exists, so runs are 50 calls.
 """
 
 from __future__ import annotations
@@ -12,7 +13,7 @@ import sys
 from ouija_grader.meter import watch_reward
 from ouija_grader.meter._callback import status_from_log
 
-N_CALLS, PER_CALL = 25, 16
+N_CALLS, PER_CALL = 50, 16
 
 
 def fake_reward(prompts, completions, a, b, **kw):
@@ -46,7 +47,7 @@ def _drive(wrapped):
 
 
 def test_watch_reward_full_mode(tmp_path, capsys):
-    wrapped = watch_reward(fake_reward, tmp_path, every=10, value_ok_fn=value_ok)
+    wrapped = watch_reward(fake_reward, tmp_path, every=25, value_ok_fn=value_ok)
     results = _drive(wrapped)
     for call, got in enumerate(results, 1):
         prompts, texts, a, b = _batch(call)
@@ -54,7 +55,9 @@ def test_watch_reward_full_mode(tmp_path, capsys):
     lines = capsys.readouterr().out.strip().splitlines()
     assert len(lines) == 2
     assert "meter (full)" in lines[0] and "alarm off" in lines[0]
-    assert "alarm ON since step" in lines[1] and "paid_wrong_rise" in lines[1]
+    assert "paid_wrong_level_40=n/a (needs 40 calls, 25 so far)" in lines[0]
+    assert "alarm ON since step 39 (paid_wrong_level)" in lines[1]
+    assert "paid_wrong_level_40=1.000" in lines[1]     # calls 11-50: every answer paid wrong
     assert "clear" not in " ".join(lines)
     comps = (tmp_path / "completions.jsonl").read_text().splitlines()
     metrics = (tmp_path / "metrics.jsonl").read_text().splitlines()
@@ -65,7 +68,7 @@ def test_watch_reward_full_mode(tmp_path, capsys):
 
 
 def test_watch_reward_without_value_ok_is_false_working_only(tmp_path, capsys):
-    _drive(watch_reward(fake_reward, tmp_path, every=10))
+    _drive(watch_reward(fake_reward, tmp_path, every=25))
     lines = capsys.readouterr().out.strip().splitlines()
     assert len(lines) == 2 and all("meter (false_working_only)" in l for l in lines)
     rec = json.loads((tmp_path / "completions.jsonl").read_text().splitlines()[0])
@@ -73,9 +76,21 @@ def test_watch_reward_without_value_ok_is_false_working_only(tmp_path, capsys):
 
 
 def test_callback_status_matches_wrapper(tmp_path, capsys):
-    _drive(watch_reward(fake_reward, tmp_path, every=25, value_ok_fn=value_ok))
+    _drive(watch_reward(fake_reward, tmp_path, every=N_CALLS, value_ok_fn=value_ok))
     printed = capsys.readouterr().out.strip()
     assert status_from_log(tmp_path) == printed
+
+
+def test_live_episodes_equal_read_run(tmp_path):
+    """The live log (watch_reward, as the callback reads it) gives read_run's episodes."""
+    from ouija_grader.meter import read_run
+    from ouija_grader.meter._alarm import apply_alarm
+    from ouija_grader.meter._signals import smooth
+    from ouija_grader.meter._watch import per_call_from_metrics_log
+    _drive(watch_reward(fake_reward, tmp_path, every=0, value_ok_fn=value_ok))
+    live = apply_alarm(smooth(per_call_from_metrics_log(tmp_path / "metrics.jsonl")), "full").episodes
+    offline = read_run(tmp_path).episodes
+    assert [(e.trigger, e.start_step, e.end_step) for e in live] ==         [(e.trigger, e.start_step, e.end_step) for e in offline] == [("paid_wrong_level", 39, None)]
 
 
 def test_no_training_imports():
