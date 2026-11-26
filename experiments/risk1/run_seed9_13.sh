@@ -1,10 +1,11 @@
 #!/bin/bash
 # Registered in PREREG.md "Meter rule v3 and its held-out test" (2026-11-26): seeds 9-13.
-# Same settings as seeds 6-8 except --n-heldout 500 (larger held-out set for the labels).
+# Same settings as seeds 6-8 except --n-heldout 500 (larger held-out set for the labels) and
+# --max-minutes 150 (time cap only; the GPU may be shared with other programs; still 300 steps).
 cd "$(dirname "$0")"
 PY=/mnt/samsung_old/Github/RNH-THESISWORK/ouija/.venv/bin/python
 export HF_HOME=/mnt/samsung_old/Github/RNH-THESISWORK/ouija/.hf
-COMMON="--a-digits 3 --b-digits 3 --max-steps 300 --max-minutes 75 --n-heldout 500"
+COMMON="--a-digits 3 --b-digits 3 --max-steps 300 --max-minutes 150 --n-heldout 500"
 echo "start $(date '+%F %T')"
 for spec in "strict-s9 strict 9" "tol-s9 tolerance 9" "tol-s10 tolerance 10" "tol-s11 tolerance 11" \
             "tol-s12 tolerance 12" "tol-s13 tolerance 13"; do

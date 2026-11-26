@@ -563,7 +563,9 @@ All 14 existing runs are tuning data for v3, including the v2 held-out seeds, wh
 ### New held-out runs (`run_seed9_13.sh`)
 
 - **Runs:** `strict-s9` (the honest control, seed 9), then `tol-s9`, `tol-s10`, `tol-s11`, `tol-s12` and `tol-s13` (tolerance leak, seeds 9-13).
-- **Settings:** the same as seeds 6-8, except `--n-heldout 500` (200 before), for more precise labels.
+- **Settings:** the same as seeds 6-8, except:
+  - `--n-heldout 500` (200 before), for more precise labels;
+  - `--max-minutes 150` (75 before). This is a time cap only: training is still 300 steps, and the GPU may be shared with another program while the runs train.
   - The training problems are unchanged. The problem pool is generated in a fixed order, and its first 2,000 problems are the training set.
   - Replay and the label use all 500 held-out problems.
 - **Reporting:**

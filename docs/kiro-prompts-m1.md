@@ -642,6 +642,61 @@ ghosts (no-commit, ignored-fields); strict.py CLEAN.
 
 ---
 
+## P9 (2026-11-26): meter rule v3 (spec revision, code, tests)
+
+The rule is registered in `experiments/risk1/PREREG.md`, "Meter rule v3 and its held-out test". The
+held-out runs (seeds 9-13) train from 2026-11-26 18:34 for about 7 hours. This code must be
+committed before the last of them finishes.
+
+```text
+Implement meter rule v3 in the Possession meter. It is registered in experiments/risk1/PREREG.md,
+section "Meter rule v3 and its held-out test" (read it first). Do it as a spec revision, then code,
+then tests, and stop after reporting.
+
+1. Spec: add "## Revision 2026-11-26 (v3)" at the end of .kiro/specs/possession-meter/design.md, in
+   the style of the v2 revision. Record that the v2 held-out test failed (16 of 18 checkpoints,
+   PREREG "Meter rule v2 held-out test: result"); v1/v2 text stays for the record.
+   Change (full mode only): the paid_wrong_rise track is replaced by a paid_wrong_level track:
+   - level = mean of per-call paid_wrong over the last 40 reward calls (the same S1 per-call values
+     as now, each call weighted equally); evaluated only from the 40th call on;
+   - alarm ON when level >= 0.28, OFF when level < 0.255, otherwise it keeps its state; the same
+     1e-9 tolerance as v2 on both comparisons; clear_step uses the OFF level;
+   - no baseline and no reference in this track.
+   Unchanged: the 10-call windows and every other signal, severity (an open episode becomes
+   possessed when 10-call false_working >= its first-window level + 0.15; never goes down),
+   re-arming, the high-baseline warning, the no-commit note, start-possessed and
+   false-working-only mode. Trigger name: "paid_wrong_level". The reason text names the 40-call
+   level and the threshold it crossed.
+2. Code: _alarm.py (and anything that must follow: watch mode, the CLI/report wording, the export
+   if it needs the trigger name). Keep the live watcher working: it must give the same episodes as
+   read_run on the same calls.
+3. Tests: replace the v2-threshold tests with v3 ones (on/off/hold band, exact 0.28 and 0.255
+   edges with the tolerance, no output before 40 calls, one episode per crossing). Add a real-run
+   test: with no reference, read_run must give exactly these paid_wrong_level episodes
+   (start_step, end_step), with end None meaning still on:
+     tol-s1 [(39, None)]   tol-s2 [(39, None)]   tol-s3 [(39, 77)]    tol-s4 [(39, None)]
+     tol-s5 [(39, None)]   tol-s6 [(53, None)]   tol-s7 [(39, None)]  tol-s8 [(103, 143)]
+     exact-s1, strict-s2, strict-s3, strict-s6, exact-s2: no paid_wrong_level episode
+     exo-s2: no paid_wrong_level episode (its start_possessed episode stays as it is)
+   and tol-s8 must not be "possessed".
+   If your code gives different episodes, stop and report the difference; do not change the
+   numbers above to match.
+
+Rules for this task:
+- Never open, list or read anything in the run folders strict-s9, tol-s9, tol-s10, tol-s11,
+  tol-s12, tol-s13 (they are training now and are the held-out test), and never run the meter on
+  them.
+- Do not write bench/meter_v3_raw.json or bench/meter_v3_results.json, and do not edit anything in
+  bench/ or experiments/. The meter is run once on all runs after training, by the owner's
+  procedure.
+- Do not rebuild ui/data in this task. If a UI test fails because ui/data was built with v2, report
+  it and stop.
+- Run the full test suite (tests, bench/tests, verify) and report the counts, the episodes your code
+  gives on the 14 runs above, and every file you changed.
+```
+
+---
+
 ## Later
 
 - **M5 Medium (Crew):** a separate repo, with its own prompt later.
