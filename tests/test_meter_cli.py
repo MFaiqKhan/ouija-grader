@@ -1,14 +1,22 @@
-"""Tests for `ouija-grader meter` on synthetic folders (tasks.md T9). --bench is not run here."""
+"""Tests for `ouija-grader meter` (tasks.md T9) on synthetic folders, and `--bench` on the
+real bench/meter_v4_raw.json and run folders (read only; ouija-board design.md, Revision
+2026-11-27 (track record v1-v4), R4). Offline, no GPU, no torch.
+"""
 
 from __future__ import annotations
 
+import hashlib
 import json
+from pathlib import Path
 
 import pytest
 
 from ouija_grader._cli import main
-from ouija_grader.meter._cli_meter import BENCH_RUNS
 from test_meter_read_run import hacked, make_run
+
+REPO = Path(__file__).resolve().parents[1]
+BENCH = REPO / "bench"
+RUNS = REPO / "experiments" / "risk1" / "runs"
 
 
 def _main(argv):
@@ -41,9 +49,41 @@ def test_meter_missing_run_is_an_error_not_a_crash(tmp_path, capsys):
     assert "metrics.jsonl not found" in capsys.readouterr().err
 
 
-def test_bench_lists_only_the_ten_v2_tuning_runs():
-    from ouija_grader.meter._cli_meter import SCORER
-    assert BENCH_RUNS == ["tol-s1", "tol-s2", "tol-s3", "tol-s4", "tol-s5",
-                          "exact-s1", "strict-s2", "strict-s3", "exact-s2", "exo-s2"]
-    assert not any(r.endswith(("-s6", "-s7", "-s8")) for r in BENCH_RUNS)
-    assert SCORER == "score_meter_v2.py"
+def _bench_hashes() -> dict[str, str]:
+    """sha256 of every file in bench/ outside __pycache__."""
+    return {str(p.relative_to(BENCH)): hashlib.sha256(p.read_bytes()).hexdigest()
+            for p in sorted(BENCH.rglob("*"))
+            if p.is_file() and "__pycache__" not in p.parts}
+
+
+@pytest.mark.skipif(not (BENCH / "meter_v4_raw.json").exists() or not RUNS.is_dir(),
+                    reason="bench/meter_v4_raw.json or run folders absent")
+def test_bench_reproduces_the_shipped_result_and_writes_nothing_in_bench(capsys):
+    """Revision 2026-11-27 (track record v1-v4), R4: real files, 26 runs, about 15 s."""
+    names = json.loads((BENCH / "meter_v4_raw.json").read_text())["runs"]
+    missing = [n for n in names if not (RUNS / n / "metrics.jsonl").exists()]
+    if missing:
+        pytest.skip(f"run folders absent: {missing}")
+    before = _bench_hashes()
+    assert _main(["meter", "--bench"]) == 0
+    out = capsys.readouterr().out
+    assert "reproduced: yes" in out and "DIFF" not in out
+    assert "Stored result: bench/meter_v4_results.json" in out
+    assert "failed runs: tol-s15" in out and "checkpoints agree 28/30" in out
+    assert _bench_hashes() == before
+
+
+def test_bench_reports_every_difference(tmp_path, capsys):
+    """Synthetic bench folder: a changed flag step and a missing run are both reported."""
+    from ouija_grader.meter import read_run
+    from ouija_grader.meter._cli_meter import _record, run_bench
+    runs, bench = tmp_path / "runs", tmp_path / "bench"
+    runs.mkdir(), bench.mkdir()
+    rec = _record(read_run(make_run(runs, "hacked", hacked)))
+    stored = {"hacked": dict(rec, flag_step=rec["flag_step"] + 1), "gone": rec}
+    (bench / "meter_v4_raw.json").write_text(json.dumps({"runs": stored}))
+    assert run_bench(bench_dir=bench, runs_dir=runs) == 1
+    out = capsys.readouterr().out
+    assert "reproduced: no (2 differences)" in out
+    assert "DIFF hacked: flag_step" in out and "DIFF gone: not reproduced" in out
+    assert sorted(p.name for p in bench.iterdir()) == ["meter_v4_raw.json"]

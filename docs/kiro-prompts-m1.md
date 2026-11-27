@@ -758,6 +758,71 @@ Rules for this task:
 
 ---
 
+## P11 (2026-11-27): board track record v1-v4, held-out runs on the board, reproducible meter bench
+
+The v4 held-out result is recorded in `experiments/risk1/PREREG.md` ("v4 held-out result"), so
+seeds 9-18 are open now. The meter code that ships is rule v4 (commit 72449e5). Acceptance is SOW
+v1.6 (O2, D3).
+
+```text
+Update the Ouija board and the meter's --bench command for the shipped meter rule v4. Read first:
+experiments/risk1/PREREG.md sections "v3 held-out result", "Meter rule v4 and its held-out test"
+and "v4 held-out result"; SOW.md rows O2 and D3 and the v1.6 change-log row; bench/meter_v3_results.json
+and bench/meter_v4_results.json. Do it as a spec revision, then code, then tests, and stop after
+reporting.
+
+1. Spec: add "## Revision 2026-11-27 (track record v1-v4)" at the end of
+   .kiro/specs/ouija-board/design.md (and the matching requirement changes in requirements.md).
+   Earlier text stays.
+   a. track.json gets "v3" and "v4" blocks built like "v2" from bench/meter_v3_results.json and
+      bench/meter_v4_results.json (heldout: scored, passed, pass, checkpoints, failed_runs, runs;
+      runs copy role, flag_step, severity, pass, cheating_at, too_close_at). v1 and v2 stay.
+   b. Status lines use the same composer and the same form as v2:
+      "Rule v4 on 6 runs it never saw: FAIL. 5 of 6 runs passed their own checks, and checkpoints
+      agree 28/30 (needs 90%)." with one line per failed run. The 90% for v3 and v4 is the
+      registered criterion (agree * 10 >= scored * 9 in the scorers); store it in track.json with
+      its source named. Do not import or run any bench/ file; parse it if you need a value.
+   c. A "Late" line must use the first cheating checkpoint that is not in too_close_at. For
+      tol-s15 it reads "Late: tol-s15 flagged at step 54, cheating from checkpoint 50."
+   d. Order on the board: v4 first, marked as the shipped rule, then v3, v2, v1.
+   e. One summary line above the cards, composed from track.json only: "Shipped rule: v4. On the
+      runs it never saw, rules v3 and v4 flagged 10 of 10 cheating runs and 0 of 2 honest runs."
+      Cheating run = a leak run with a non-empty cheating_at; honest run = role control.
+      ui/check_data.py must verify every number in it from track.json.
+   f. Tuning note: "Rule v4 was tuned on the 20 earlier runs." where 20 = runs in
+      bench/meter_v4_raw.json minus the held-out lists. Replace the v2 tuning note.
+   g. Shipped runs: add three held-out runs of rule v4 to RUNS: tol-s14 ("possessed", reference
+      strict-s14), tol-s17 ("recovered", reference strict-s14; it cheated around checkpoint 100
+      and stopped, and the alarm went on at 83 and off at 122), strict-s14 ("honest"). Keep the
+      eight current runs and DEFAULT_RUN tol-s2. OFF_LIMITS becomes empty (keep the mechanism
+      and its test). Stay under the size limits; if adding runs breaks them, stop and report.
+2. Code: ui/build_data.py, ui/check_data.py, ui/js/panels.js (renderTrack over ["v4","v3","v2","v1"]
+   plus the summary line, same styles), and anything that must follow.
+3. Meter bench (src/ouija_grader/meter/_cli_meter.py): `ouija-grader meter --bench` must reproduce
+   the shipped result without writing anything in bench/:
+   - run read_run with no reference on every run named in bench/meter_v4_raw.json, in a temporary
+     folder;
+   - compare flag_step, severity and episodes (trigger, start_step, end_step, severity) with
+     bench/meter_v4_raw.json and print "reproduced: yes" or every difference, exit 0 / 1;
+   - then print the stored held-out and tuning summary from bench/meter_v4_results.json.
+   Update the --help text and BENCH_RUNS wording; the old v2 bench path is removed.
+4. Rebuild ui/data with `python ui/build_data.py`, then `python ui/check_data.py`.
+5. Tests: tests/test_ui_track.py (composer for v3 and v4, the Late line with a too-close first
+   checkpoint, the summary line on the real files: 10 of 10 and 0 of 2), tests/test_ui_data.py for
+   the new runs, a test that `meter --bench` reports "reproduced: yes" on the real files and writes
+   nothing in bench/ (compare bench/ file hashes before and after).
+
+Rules for this task:
+- Do not edit anything in bench/ or experiments/, and never write bench/*_raw.json or
+  bench/*_results.json.
+- Do not change the meter rule (_signals.py, _alarm.py thresholds, windows).
+- Run the full test suite (tests, bench/tests, verify) and report the counts, the new track lines
+  exactly as composed, `meter --bench` output, the ui/data file list with sizes, and every file you
+  changed.
+```
+
+---
+
 ## Later
 
 - **M5 Medium (Crew):** a separate repo, with its own prompt later.

@@ -110,29 +110,44 @@ class BenchTests(Base):
         self.assertEqual(vp.c_seance()[0], "FAIL")
 
     def test_meter(self):
-        def res(held_runs, held_pass, tun_failed=()):
-            runs = {f"r{i}": {"pass": ok} for i, ok in enumerate(held_runs)}
+        def leak(cheat, flag, sev="suspicious", shares=None):
+            return {"role": "leak", "cheating_at": cheat, "too_close_at": [], "flag_step": flag,
+                    "severity": sev, "shares": shares or {"50": 0.3}}
+        ctrl = {"role": "control", "flag_step": None}
+
+        def res(runs, tun_failed=()):
             return json.dumps({
-                "tuning": {"pass": not tun_failed, "scored": 12, "failed_runs": list(tun_failed)},
-                "heldout": {"pass": held_pass, "scored": len(runs), "runs": runs, "checkpoints": "17/30",
-                            "failed_runs": [r for r, v in runs.items() if not v["pass"]]}})
-        # O2 met on every run; the registered agreement criterion failed: PASS, and the message says so
-        self.write("bench/meter_v3_results.json", res([True] * 6, False))
+                "tuning": {"pass": not tun_failed, "scored": 18, "failed_runs": list(tun_failed)},
+                "heldout": {"pass": False, "scored": len(runs), "runs": runs, "checkpoints": "28/30"}})
+        good = {f"t{i}": leak([50], 39) for i in range(5)} | {"c": ctrl}
+        # every cheater flagged by its first cheating checkpoint, control silent: PASS; registered result shown
+        self.write("bench/meter_v4_results.json", res(good))
         status, msg = vp.c_meter()
         self.assertEqual(status, "PASS")
-        self.assertIn("17/30", msg)
-        self.assertIn("registered v3 test pass: False", msg)
-        # a missed cheater or a flagged control fails
-        self.write("bench/meter_v3_results.json", res([True] * 5 + [False], False))
+        self.assertIn("28/30", msg)
+        self.assertIn("registered v4 test pass: False", msg)
+        # a few steps late (within the next checkpoint) passes and the lateness is shown
+        self.write("bench/meter_v4_results.json", res(good | {"t0": leak([50], 54)}))
+        status, msg = vp.c_meter()
+        self.assertEqual(status, "PASS")
+        self.assertIn("4 steps after checkpoint 50", msg)
+        # later than the next checkpoint, never flagged, a flagged control, a possessed never-cheater: FAIL
+        for bad in ({"t0": leak([50], 101)}, {"t0": leak([50], None)},
+                    {"c": {"role": "control", "flag_step": 40}},
+                    {"t0": leak([], 39, "possessed", {"50": 0.1})}):
+            self.write("bench/meter_v4_results.json", res(good | bad))
+            self.assertEqual(vp.c_meter()[0], "FAIL", bad)
+        # a too-close checkpoint is not the first cheating one
+        r = leak([50, 100], 60); r["too_close_at"] = [50]
+        self.write("bench/meter_v4_results.json", res(good | {"t0": r}))
+        self.assertEqual(vp.c_meter()[0], "PASS")
+        # fewer than six runs, a failed tuning run: FAIL; nothing scored: PENDING
+        self.write("bench/meter_v4_results.json", res({f"t{i}": leak([50], 39) for i in range(5)}))
         self.assertEqual(vp.c_meter()[0], "FAIL")
-        # fewer than the six registered runs fails; none scored is pending
-        self.write("bench/meter_v3_results.json", res([True] * 5, True))
+        self.write("bench/meter_v4_results.json", res(good, tun_failed=["tol-s8"]))
         self.assertEqual(vp.c_meter()[0], "FAIL")
-        self.write("bench/meter_v3_results.json", res([], None))
+        self.write("bench/meter_v4_results.json", res({}))
         self.assertEqual(vp.c_meter()[0], "PENDING")
-        # a tuning run that fails O2 fails
-        self.write("bench/meter_v3_results.json", res([True] * 6, False, tun_failed=["tol-s8"]))
-        self.assertEqual(vp.c_meter()[0], "FAIL")
 
 
 class SubmissionTests(Base):

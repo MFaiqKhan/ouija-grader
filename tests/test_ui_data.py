@@ -1,7 +1,7 @@
 """Build the Ouija board data twice and check it (ouija-board tasks.md T7; U4, U6).
 
-Reads the eight shipped tuning runs and bench/ result files; writes only to tmp_path.
-Offline, no GPU, no torch. About 10-12 s (eight read_run calls, twice).
+Reads the eleven shipped runs and bench/ result files; writes only to tmp_path.
+Offline, no GPU, no torch. About 15 s (eleven read_run calls, twice).
 """
 
 from __future__ import annotations
@@ -62,7 +62,41 @@ def test_check_catches_an_extra_file(built, tmp_path):
         (bad / p.name).write_bytes(p.read_bytes())
     (bad / "tol-s6.json").write_text("{}")
     errors = check_data.check(bad)
-    assert any("off-limits" in e for e in errors)
+    assert any("file set differs" in e for e in errors)
+
+
+def test_off_limits_mechanism_still_works(built, tmp_path, monkeypatch):
+    """OFF_LIMITS is empty since the v4 result; the check still rejects a listed name."""
+    assert build_data.OFF_LIMITS == frozenset()
+    monkeypatch.setattr(check_data, "OFF_LIMITS", frozenset({"tol-s19"}))
+    bad = tmp_path / "data"
+    bad.mkdir()
+    for p in built[0].iterdir():
+        (bad / p.name).write_bytes(p.read_bytes())
+    (bad / "tol-s19.json").write_text("{}")
+    assert any("off-limits" in e for e in check_data.check(bad))
+
+
+def test_v4_heldout_runs_are_shipped(built):
+    """Revision 2026-11-27 (track record v1-v4): tol-s14, tol-s17, strict-s14."""
+    idx = json.loads((built[0] / "index.json").read_text())
+    runs = {r["name"]: r for r in idx["runs"]}
+    assert len(runs) == 11 and idx["default_run"] == "tol-s2"
+    assert list(runs)[:8] == ["tol-s2", "strict-s2", "exo-s2", "tol-s3", "tol-s4", "strict-s3",
+                              "tol-s1", "exact-s1"]
+    assert [(n, runs[n]["role"], runs[n]["reference"]) for n in list(runs)[8:]] == [
+        ("tol-s14", "possessed", "strict-s14"), ("tol-s17", "recovered", "strict-s14"),
+        ("strict-s14", "honest", None)]
+    for n in ("tol-s14", "tol-s17"):
+        d = json.loads((built[0] / f"{n}.json").read_text())
+        assert d["reference"]["run"] == "strict-s14" and d["reference"]["truth"]
+    s17 = json.loads((built[0] / "tol-s17.json").read_text())
+    assert [(e["start_step"], e["end_step"]) for e in s17["episodes"]] == [(83, 122)]
+    s14 = json.loads((built[0] / "strict-s14.json").read_text())
+    assert "reference" not in s14 and s14["episodes"] == []
+    assert json.loads((built[0] / "tol-s14.json").read_text())["severity"] == "possessed"
+    track = idx["track"]
+    assert track["shipped"] == "v4" and track["summary"].startswith("Shipped rule: v4.")
 
 
 def test_half_step_uses_stored_rounded_truth():

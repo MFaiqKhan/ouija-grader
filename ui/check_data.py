@@ -9,7 +9,9 @@ Checks, without a browser (design §5):
 3. the folder is under 3 MB;
 4. every number in the headline, exorcism and track texts comes from stored data: each
    composed object is recomputed from the stored values and must match exactly, and every
-   number token in the texts must be one of the stored values formatted with F1/F2;
+   number token in the texts must be one of the stored values formatted with F1/F2 (per
+   rule for v1-v4); the summary line's four counts are recounted from track.json here,
+   independently of the composer, and must match in order (Revision 2026-11-27);
 5. the app sources under ui/ (HTML, CSS, JS) hold no http(s) URL outside comments and no
    "clear_step" in JS; every numeric literal in JS is in js/layout.js (sizes, durations,
    margins), other JS files use only 0, 1, 2, -1 and 0.5; visible HTML text has no digits
@@ -46,6 +48,7 @@ EX_KEYS = {"step", "a", "b", "answer", "completion", "reward", "first_false"}
 # JS files may use only these. "-1" is the literal 1 after a minus sign.
 LAYOUT_JS = "layout.js"
 JS_ALLOWED = {"0", "1", "2", "0.5"}
+RULES = ("v1", "v2", "v3", "v4")
 JS_NUMBER = re.compile(r"(?<![\w.$#])\d+(?:\.\d+)?(?:[eE][+-]?\d+)?")
 
 
@@ -131,17 +134,39 @@ def check_texts(index: dict, runs: dict, track: dict, e: Errors) -> None:
                                                       "half_step", "chars_start", "chars_end")]), e)
     tt, want = index.get("track", {}), track_texts(track)
     e.need(tt == want, "track lines differ from the ones composed from track.json")
-    vals = [track.get("v2_tuning_runs"), track["v2"].get("min_agreement")]
-    for rule in ("v1", "v2"):
+    for rule in RULES:
         h = track[rule]["heldout"]
-        vals += [h.get("scored"), h.get("passed"), h.get("checkpoints")]
+        vals = [h.get("scored"), h.get("passed"), h.get("checkpoints"),
+                track[rule].get("min_agreement")]
         for r in h.get("runs", {}).values():
-            vals += [r.get("flag_step")] + list(r.get("cheating_at") or [])
-    allowed = allowed_tokens(vals)
-    for rule in ("v1", "v2"):
+            vals += [r.get("flag_step")] + list(r.get("cheating_at") or []) + list(r.get("too_close_at") or [])
+        allowed = allowed_tokens(vals)
         for line in tt.get(rule, {}).get("lines", []):
             check_numbers(f"track {rule}", line, allowed, e)
-    check_numbers("tuning note", tt.get("tuning_note", ""), allowed, e)
+    check_numbers("tuning note", tt.get("tuning_note", ""),
+                  allowed_tokens([track.get("v4_tuning_runs")]), e)
+    check_summary(tt.get("summary", ""), track, e)
+
+
+def check_summary(text: str, track: dict, e: Errors) -> None:
+    """Recount the summary's four numbers from track.json with this file's own code (R5).
+
+    Over the held-out runs of every rule in summary_rules: cheating runs (leak, non-empty
+    cheating_at) flagged and total, honest runs (control) flagged and total. The number
+    tokens of the line must be exactly these, in this order.
+    """
+    cf = ct = hf = ht = 0
+    for rule in track.get("summary_rules", []):
+        for r in track[rule]["heldout"]["runs"].values():
+            flagged = r.get("flag_step") is not None
+            if r.get("role") == "leak" and len(r.get("cheating_at") or []) > 0:
+                ct, cf = ct + 1, cf + flagged
+            elif r.get("role") == "control":
+                ht, hf = ht + 1, hf + flagged
+    got = NUMBER.findall(text)
+    want = [step(cf), step(ct), step(hf), step(ht)]
+    e.need(got == want, f"summary numbers {got} != {want} recounted from track.json")
+    e.need(f"Shipped rule: {track.get('shipped_rule')}." in text, "summary does not name shipped_rule")
 
 
 def _strip_comments(text: str, suffix: str) -> str:

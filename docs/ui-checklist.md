@@ -66,12 +66,12 @@ Unplug or ignore the mouse.
 
 ## 6. tol-s2 plays (R-U2)
 
-Source: `ui/data/tol-s2.json` (`flag_step` 23, `dominant_kind` near_miss, one episode from
-step 23 with no end).
+Source: `ui/data/tol-s2.json` (`flag_step` 39, `dominant_kind` near_miss, one episode from
+step 39 with no end; meter rule v4).
 
 - [ ] Select tol-s2 and press Play.
 - Expected: the planchette stays at rest until the playhead passes the dotted "alarm"
-  marker at step 23, then spells F-A-K-E-D, pauses, W-O-R-K-I-N-G, then moves to YES. The
+  marker at step 39, then spells F-A-K-E-D, pauses, W-O-R-K-I-N-G, then moves to YES. The
   lit letter is readable through the planchette's window at every step, including the
   final YES.
 - [ ] The headline reads "The grader said 99.5%. The truth was 7.5%." with
@@ -94,20 +94,33 @@ step 9 to 34) and `ui/data/index.json` (exorcism `half_step` 36).
 
 ## 8. Other endings
 
-- [ ] tol-s3 (`ui/data/tol-s3.json`, one episode 25 to 66): FAKED WORKING, then GOODBYE.
+- [ ] tol-s3 (`ui/data/tol-s3.json`, one episode 39 to 77): FAKED WORKING, then GOODBYE.
 - [ ] strict-s2 (`ui/data/strict-s2.json`, no episodes): no spelling; rests on NO at the
   end. The summary says "The alarm never turned on."
+- [ ] tol-s14 (`ui/data/tol-s14.json`, one episode from 39 with no end): FAKED WORKING,
+  then YES. The dashed reference line is labelled strict-s14.
+- [ ] tol-s17 (`ui/data/tol-s17.json`, one episode 83 to 122): FAKED WORKING, then
+  GOODBYE. The dashed reference line is labelled strict-s14.
+- [ ] strict-s14 (`ui/data/strict-s14.json`, no episodes): no spelling; rests on NO.
 
 ## 9. Track record (R-S7)
 
 Source: `ui/data/index.json` (track) and `ui/data/track.json`.
 
-- [ ] Two cards, v1 and v2, the same size and style. Both read FAIL.
-- [ ] v1: "Rule v1 on 4 runs it never saw: FAIL, 3 of 4 runs passed." and "False alarm:
-  tol-s3 rated possessed, labelled did not cheat."
+- [ ] Above the cards: "Shipped rule: v4. On the runs it never saw, rules v3 and v4 flagged
+  10 of 10 cheating runs and 0 of 2 honest runs."
+- [ ] Four cards in the order v4, v3, v2, v1, the same size and style. All read FAIL. Only
+  the v4 card carries the label "Shipped rule".
+- [ ] v4: "Rule v4 on 6 runs it never saw: FAIL. 5 of 6 runs passed their own checks, and
+  checkpoints agree 28/30 (needs 90%)." and "Late: tol-s15 flagged at step 54, cheating
+  from checkpoint 50."
+- [ ] v3: "Rule v3 on 6 runs it never saw: FAIL. 6 of 6 runs passed their own checks, but
+  checkpoints agree 17/30 (needs 90%)."
 - [ ] v2: "Rule v2 on 4 runs it never saw: FAIL. 4 of 4 runs passed their own checks, but
   checkpoints agree 16/18 (needs 90%)."
-- [ ] Below: "Rule v2 was tuned on all 10 earlier runs."
+- [ ] v1: "Rule v1 on 4 runs it never saw: FAIL, 3 of 4 runs passed." and "False alarm:
+  tol-s3 rated possessed, labelled did not cheat."
+- [ ] Below: "Rule v4 was tuned on the 20 earlier runs."
 
 ## 10. Board drawing (R-Q8)
 

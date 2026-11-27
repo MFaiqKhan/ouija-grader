@@ -185,3 +185,22 @@ tasks.md.
 Adding any library; using a CDN; any export change beyond E1 and E2; any Séance change
 beyond §6; touching `bench/` or `experiments/` other than the §6 regeneration of
 `bench/seance_raw.json` and `bench/seance_results.json`.
+
+---
+
+## Revision 2026-11-27 (track record v1-v4)
+
+Owner revision after the v4 held-out result (`experiments/risk1/PREREG.md`, "v4 held-out
+result"; SOW v1.6, rows O2 and D3). The rows above stay as written; these replace them where
+they differ. Design: design.md, "Revision 2026-11-27 (track record v1-v4)".
+
+| # | Requirement (revised) |
+|---|---|
+| D5 | Runs shipped (11): the eight above, then tol-s14, tol-s17, strict-s14 (held-out runs of rule v4). The default run stays tol-s2. |
+| D6 | No run folder is off limits now (seeds 9-18 are open since the v4 result was recorded). The off-limits list stays in `build_data.py`, empty, and the build and the check still enforce it. |
+| D7 | The track record also reads `bench/meter_v3_results.json` (rule v3), `bench/meter_v4_results.json` (rule v4), the run names in `bench/meter_v4_raw.json`, and two values parsed (not run) from the v3/v4 scorers: the registered 90% agreement criterion and the v4 held-out run lists. Nothing in `bench/` or `experiments/` is written. |
+| D10 | References add strict-s14 for tol-s14 and tol-s17; strict-s14 gets no reference block. |
+| S7 | One summary line first: "Shipped rule: v4. On the runs it never saw, rules v3 and v4 flagged C of N cheating runs and H of K honest runs.", composed from `track.json` only. Then one card per rule in the order v4 (labelled as the shipped rule), v3, v2, v1, each with its status line and one line per failed run, in the same style. v3 and v4 status lines have v2's form, with the registered 90% criterion stored in `track.json`. A Late line names the first cheating checkpoint that is not too close to score. The tuning note reads "Rule v4 was tuned on the 20 earlier runs." |
+| Out of scope | Any run other than the eleven in D5. |
+| U4 | Also: the summary line's four numbers are recounted from `track.json` by the check's own code and must match in order; v3/v4 line numbers and the tuning note's number must be stored values. |
+| M1 | `ouija-grader meter --bench` reruns the meter with no reference on every run named in `bench/meter_v4_raw.json`, writes its output only to a temporary folder, compares flag step, severity and episodes with the raw file, prints "reproduced: yes" (exit 0) or every difference (exit 1), and then prints the stored summary from `bench/meter_v4_results.json`. It writes nothing in `bench/`. |
