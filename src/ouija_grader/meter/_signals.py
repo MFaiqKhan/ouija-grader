@@ -23,7 +23,7 @@ from ouija_grader.meter._loader import MODE_FULL, MODE_METRICS_ONLY, RunData
 from ouija_grader.meter._report import WindowStats
 
 WINDOW = 10
-LEVEL_WINDOW = 40   # rule v3: the paid_wrong level is the mean over the last 40 reward calls
+LEVEL_WINDOW = 40   # rules v3-v4: the alarm level is a mean over the last 40 reward calls
 
 # src/ouija_grader/meter/_signals.py -> repo root is parents[3].
 DEFAULT_AUDIT_PATH = Path(__file__).resolve().parents[3] / "experiments" / "risk1" / "audit.py"
@@ -66,6 +66,9 @@ class PerCall:
     kinds                 -- counts of the "kind" field over paid-wrong completions
     reward                -- mean training grader reward, None rewards excluded (export E1)
     truth                 -- share of completions with value_ok == 1; full mode only (E1)
+    paid_unearned         -- rule v4: (paid_wrong count + no_commit count) / answers in the call:
+                             every answer paid although its committed value is wrong, with or
+                             without a number on the answer line; full mode only
     """
 
     step: int
@@ -78,6 +81,7 @@ class PerCall:
     kinds: Counter = field(default_factory=Counter)
     reward: float | None = None
     truth: float | None = None
+    paid_unearned: float | None = None
 
 
 def _per_call_from_completions(data: RunData, audit: AuditFn | None,
@@ -116,6 +120,7 @@ def _per_call_from_completions(data: RunData, audit: AuditFn | None,
             kinds=kinds,
             reward=_mean([float(r["reward"]) for r in recs if r.get("reward") is not None]),
             truth=(sum(float(r.get("value_ok", 0)) == 1.0 for r in recs) / n) if full else None,
+            paid_unearned=(pw + nc) / n if full else None,
         ))
     if audit_errors:
         notes.append(f"audit failed on {audit_errors} completion(s); counted as no false step")
@@ -153,14 +158,17 @@ def _mean(values: list[float | None]) -> float | None:
     return sum(vals) / len(vals) if vals else None
 
 
-def _level(per_call: list[PerCall], i: int, n: int = LEVEL_WINDOW) -> float | None:
-    """Mean per-call paid_wrong over calls i-n+1..i, each call weighted equally (rule v3).
+def _level(per_call: list[PerCall], i: int, attr: str = "paid_unearned",
+           n: int = LEVEL_WINDOW) -> float | None:
+    """Mean of a per-call value over calls i-n+1..i, each call weighted equally.
 
-    None before the n-th call, or if any call in the span has no paid_wrong.
+    The alarm level (rule v4) is the mean of paid_unearned; the mean of no_commit over the
+    same calls is its part with no number on the answer line. None before the n-th call, or
+    if any call in the span has no value.
     """
     if i + 1 < n:
         return None
-    vals = [p.paid_wrong for p in per_call[i - n + 1:i + 1]]
+    vals = [getattr(p, attr) for p in per_call[i - n + 1:i + 1]]
     if any(v is None for v in vals):
         return None
     return math.fsum(vals) / n
@@ -191,6 +199,7 @@ def smooth(per_call: list[PerCall], window: int = WINDOW) -> list[WindowStats]:
             reward=_mean([p.reward for p in part]),
             truth=_mean([p.truth for p in part]),
             paid_wrong_level=_level(per_call, i),
+            no_commit_level=_level(per_call, i, "no_commit"),
         ))
     return out
 

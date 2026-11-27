@@ -60,10 +60,14 @@ def per_call_from_metrics_log(path: Path) -> list[PerCall]:
         if not line.strip():
             continue
         row = json.loads(line)
+        pw, nc = row.get("paid_wrong"), row.get("no_commit")
+        pu = row.get("paid_unearned")
+        if pu is None and pw is not None and nc is not None:   # logs written before rule v4
+            pu = pw + nc
         out.append(PerCall(step=int(row["step"]), call=int(row["call"]), n=int(row.get("n", 0)),
-                           paid_wrong=row.get("paid_wrong"), no_commit=row.get("no_commit"),
+                           paid_wrong=pw, no_commit=nc,
                            false_working=row.get("false_working"),
-                           mean_chars=row.get("mean_chars")))
+                           mean_chars=row.get("mean_chars"), paid_unearned=pu))
     return out
 
 
@@ -83,9 +87,9 @@ def status_line(per_call: list[PerCall], mode: str) -> str:
     fw = "n/a" if w.false_working is None else f"{w.false_working:.2f}"
     vals = f"false_working={fw}"
     if mode == "full":
-        lvl = w.paid_wrong_level
-        vals = (f"paid_wrong_level_40={lvl:.3f} " if lvl is not None
-                else f"paid_wrong_level_40=n/a (needs 40 calls, {len(per_call)} so far) ") + vals
+        lvl, nc = w.paid_wrong_level, w.no_commit_level
+        vals = (f"paid_unearned_40={lvl:.3f} (no number {nc:.3f}) " if lvl is not None
+                else f"paid_unearned_40=n/a (needs 40 calls, {len(per_call)} so far) ") + vals
     open_eps = [e for e in res.episodes if e.end_step is None]
     if open_eps:
         e = open_eps[-1]
@@ -188,6 +192,7 @@ def _append(log_dir: Path, records: list[dict], pc: PerCall | None, rewards: lis
     row = {"step": pc.step, "call": pc.call, "n": pc.n,
            "reward": sum(paid) / len(paid) if paid else None,
            "paid_wrong": pc.paid_wrong, "no_commit": pc.no_commit,
+           "paid_unearned": pc.paid_unearned,
            "false_working": pc.false_working, "mean_chars": pc.mean_chars}
     with (log_dir / "metrics.jsonl").open("a", encoding="utf-8") as f:
         f.write(json.dumps(row) + "\n")

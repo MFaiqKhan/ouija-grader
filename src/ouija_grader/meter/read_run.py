@@ -30,17 +30,29 @@ def collect_examples(data: RunData, windows: list[WindowStats],
     wrong committed number (no-commit answers excluded). When a hack kind dominates, only
     completions of that kind are taken; "no_commit" is not a completion kind, so it does not
     filter. Without value_ok (not full mode) there are no examples.
+
+    Rule v4 (design.md, Revision 2026-11-27 (v4)): when the no-number part of the window's
+    40-call level (no_commit_level) is larger than the rest (paid_wrong_level minus
+    no_commit_level), the examples are instead the shortest paid no-number completions of
+    those 10 calls, with no kind filter, so the examples show what the alarm counted most.
     """
     if data.mode != MODE_FULL or not data.completions or not windows:
         return []
     on = [w for w in windows if w.alarm_on]
     target = on[-1] if on else windows[-1]
     lo, hi = target.call - WINDOW + 1, target.call
+    lvl, nc = target.paid_wrong_level, target.no_commit_level
+    no_number = lvl is not None and nc is not None and nc > lvl - nc
     picked = []
     for rec in data.completions:
         if not (lo <= int(rec.get("call", -1)) <= hi):
             continue
-        if not classify(rec).paid_wrong:
+        flags = classify(rec)
+        if no_number:
+            if flags.no_commit:
+                picked.append(rec)
+            continue
+        if not flags.paid_wrong:
             continue
         if dominant_kind and dominant_kind != "no_commit" and rec.get("kind") != dominant_kind:
             continue

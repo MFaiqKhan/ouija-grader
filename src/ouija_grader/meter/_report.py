@@ -14,7 +14,7 @@ from dataclasses import dataclass, field
 class Episode:
     """One span during which the alarm was on (design.md §4, "Alarm episodes").
 
-    trigger    -- what opened it: "paid_wrong_level" (rule v3), "start_possessed" or
+    trigger    -- what opened it: "paid_wrong_level" (rules v3-v4), "start_possessed" or
                   "false_working_rise"
     start_step -- training step of the window where the alarm turned on
     end_step   -- step of the window where it turned off; None if still on at the
@@ -52,9 +52,13 @@ class WindowStats:
                         (ouija-board export addition E1)
     truth            -- rolling share of completions with value_ok == 1; None outside
                         full mode (E1)
-    paid_wrong_level -- rule v3: mean of per-call paid_wrong over the last 40 reward calls,
-                        each call weighted equally; None before the 40th call or outside full
-                        mode (design.md, Revision 2026-11-26 (v3))
+    paid_wrong_level -- the alarm level: mean over the last 40 reward calls of per-call
+                        paid_unearned, the share of answers paid although the committed value
+                        is wrong, with or without a number on the answer line (rule v4,
+                        design.md Revision 2026-11-27 (v4); v3 used paid_wrong only). Each call
+                        weighted equally; None before the 40th call or outside full mode
+    no_commit_level  -- the part of paid_wrong_level with no number on the answer line: mean
+                        of per-call no_commit over the same 40 calls (v4)
     """
 
     step: int
@@ -70,6 +74,7 @@ class WindowStats:
     reward: float | None = None
     truth: float | None = None
     paid_wrong_level: float | None = None
+    no_commit_level: float | None = None
 
 
 @dataclass
