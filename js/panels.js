@@ -106,12 +106,17 @@ export function renderExorcism(box, ex) {
   box.replaceChildren(h("p", ex.text));
 }
 
-/** S7: v1 and v2 held-out results, PASS and FAIL in the same style. */
+/**
+ * S7: the summary line, then v4 (the shipped rule) to v1 held-out results, PASS and FAIL
+ * in the same style (Revision 2026-11-27 (track record v1-v4)).
+ */
 export function renderTrack(box, track) {
   box.replaceChildren();
-  for (const rule of ["v1", "v2"]) {
+  box.append(h("p", track.summary));
+  for (const rule of ["v4", "v3", "v2", "v1"]) {
     const t = track[rule];
     const card = h("article", undefined, "rule");
+    if (rule === track.shipped) card.append(h("p", "Shipped rule", "note"));
     card.append(h("p", t.status, "status"));
     for (const line of t.lines) card.append(h("p", line));
     box.append(card);

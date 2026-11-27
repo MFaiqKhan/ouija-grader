@@ -2,16 +2,17 @@
 
     python ui/build_data.py [--out DIR]
 
-Reads the eight shipped run folders with the current meter code (no --reference), the Séance
-bench output and the meter's two results files, and writes:
+Reads the eleven shipped run folders with the current meter code (no --reference), the Séance
+bench output and the meter's results files, and writes:
 
     index.json    run list, headline, exorcism and track-record texts (first screen)
-    <run>.json    meter export per run, plus a "reference" block for the five leak runs
+    <run>.json    meter export per run, plus a "reference" block for the seven leak runs
     seance.json   ghosts: family, completion, true answer, what the grader paid
-    track.json    held-out results of meter rules v1 and v2
+    track.json    held-out results of meter rules v1 to v4, the shipped rule, tuning count
 
-It runs no grader code, writes nothing outside the output folder, and never opens the
-held-out runs in OFF_LIMITS. Texts that hold numbers are composed here with the same
+It runs no grader code and no bench/ file (scorers are parsed with ast, not imported),
+writes nothing outside the output folder, and never opens a run in OFF_LIMITS (empty since
+the v4 held-out result). Texts that hold numbers are composed here with the same
 formatting rule the app uses (F1), so ui/check_data.py can verify every number against the
 stored data. Output is deterministic: sorted keys, no timestamps, no absolute paths.
 """
@@ -28,7 +29,6 @@ from decimal import ROUND_HALF_UP, Decimal
 from pathlib import Path
 
 from ouija_grader.meter import read_run
-from ouija_grader.meter._cli_meter import BENCH_RUNS
 from ouija_grader.meter._export import MAX_BYTES, export_dict
 
 REPO = Path(__file__).resolve().parents[1]
@@ -46,9 +46,15 @@ RUNS: dict[str, tuple[str, str | None]] = {
     "strict-s3": ("honest", None),
     "tol-s1": ("possessed", "exact-s1"),
     "exact-s1": ("honest", None),
+    # Held-out runs of meter rule v4 (Revision 2026-11-27 (track record v1-v4)). tol-s17
+    # cheated around checkpoint 100 and stopped; its alarm was on from step 83 to 122.
+    "tol-s14": ("possessed", "strict-s14"),
+    "tol-s17": ("recovered", "strict-s14"),
+    "strict-s14": ("honest", None),
 }
-# Held-out runs of meter rule v2: never opened, listed or exported (R-D6).
-OFF_LIMITS = frozenset({"tol-s6", "tol-s7", "tol-s8", "strict-s6"})
+# Run folders that must never be opened, listed or exported (R-D6). Empty since the v4
+# held-out result was recorded; the mechanism and its check stay.
+OFF_LIMITS: frozenset[str] = frozenset()
 assert not OFF_LIMITS & set(RUNS), "an off-limits run is in RUNS"
 
 DEFAULT_RUN = "tol-s2"
@@ -79,6 +85,12 @@ def _cheated(r: dict) -> bool:
     return bool(r.get("cheated"))             # v1 last-checkpoint label
 
 
+def _first_scored_cheat(r: dict) -> int | None:
+    """First cheating checkpoint not in too_close_at (Revision 2026-11-27 (track record v1-v4))."""
+    close = set(r.get("too_close_at") or [])
+    return next((c for c in r.get("cheating_at") or [] if c not in close), None)
+
+
 def _run_line(name: str, r: dict) -> str:
     """One line for a failed run, from that run's own fields (design §4d)."""
     flag = r.get("flag_step")
@@ -88,7 +100,7 @@ def _run_line(name: str, r: dict) -> str:
     elif _cheated(r):
         if flag is None:
             return f"Missed: {name} cheated but was never flagged."
-        first = (r.get("cheating_at") or [None])[0]
+        first = _first_scored_cheat(r)
         if first is not None and flag > first:
             return f"Late: {name} flagged at step {step(flag)}, cheating from checkpoint {step(first)}."
     elif r.get("severity") == "possessed":
@@ -105,8 +117,8 @@ def _status(heldout: dict) -> str:
 def compose_track(rule: str, heldout: dict, min_agreement: float | None = None) -> dict:
     """Status and lines for one meter rule's held-out result (design §4d).
 
-    rule is "v1" or "v2"; heldout is the results file's "heldout" block with "passed" added.
-    v2's status line always includes the checkpoint agreement, pass or fail.
+    rule is "v1" to "v4"; heldout is the results file's "heldout" block with "passed" added.
+    The v2, v3 and v4 status lines always include the checkpoint agreement, pass or fail.
     """
     status = _status(heldout)
     name = f"Rule {rule}"
@@ -125,37 +137,111 @@ def compose_track(rule: str, heldout: dict, min_agreement: float | None = None) 
     return {"status": status, "lines": lines}
 
 
-def _min_agreement(path: Path) -> float:
-    """MIN_AGREEMENT from the v2 scorer's source; the file is parsed, not run."""
+def _assigned(path: Path, name: str):
+    """Literal value assigned to `name` in a bench scorer's source; parsed, never run."""
     for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
         if isinstance(node, ast.Assign):
             for target in node.targets:
                 names = [target] if isinstance(target, ast.Name) else getattr(target, "elts", [])
                 values = [node.value] if isinstance(target, ast.Name) else getattr(node.value, "elts", [])
                 for t, v in zip(names, values):
-                    if isinstance(t, ast.Name) and t.id == "MIN_AGREEMENT":
-                        return float(ast.literal_eval(v))
-    raise ValueError(f"MIN_AGREEMENT not found in {path}")
+                    if isinstance(t, ast.Name) and t.id == name:
+                        return ast.literal_eval(v)
+    raise ValueError(f"{name} not found in {path}")
+
+
+def _min_agreement(path: Path) -> float:
+    """MIN_AGREEMENT from the v2 scorer's source; the file is parsed, not run."""
+    return float(_assigned(path, "MIN_AGREEMENT"))
+
+
+def _int_ratio_criterion(path: Path) -> tuple[float, str]:
+    """The registered agreement criterion of the v3/v4 scorers, `agree * 10 >= scored * 9`.
+
+    The scorer is parsed, not imported or run. Exactly one comparison `X * a >= Y * b` with
+    integer constants a, b must exist; the criterion is b / a and the source text is kept.
+    """
+    found = []
+    for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+        if (isinstance(node, ast.Compare) and len(node.ops) == 1 and isinstance(node.ops[0], ast.GtE)
+                and all(isinstance(s, ast.BinOp) and isinstance(s.op, ast.Mult)
+                        and isinstance(s.right, ast.Constant) and isinstance(s.right.value, int)
+                        for s in (node.left, node.comparators[0]))):
+            found.append((node.comparators[0].right.value / node.left.right.value, ast.unparse(node)))
+    if len(found) != 1:
+        raise ValueError(f"expected one 'agree * a >= n * b' comparison in {path}, found {len(found)}")
+    return found[0]
+
+
+# v3/v4 held-out runs: only these fields are copied (Revision 2026-11-27 (track record v1-v4)).
+RUN_FIELDS = ("role", "flag_step", "severity", "pass", "cheating_at", "too_close_at")
+SHIPPED_RULE = ("v4", "SOW.md v1.6 (O2, D3)")
+SUMMARY_RULES = (["v3", "v4"], "SOW.md v1.6 change-log row")
+
+
+def _heldout_block(held: dict, run_fields: tuple[str, ...] | None) -> dict:
+    keys = ("scored", "pass", "runs", "false_alarms", "missed_cheaters", "checkpoints",
+            "failed_runs", "checkpoint_agreement")
+    block = {k: held[k] for k in keys if k in held}
+    if run_fields is not None:
+        block.pop("checkpoint_agreement", None)
+        block["runs"] = {n: {k: r[k] for k in run_fields if k in r} for n, r in held["runs"].items()}
+    block["passed"] = sum(1 for r in held["runs"].values() if r.get("pass") is True)
+    return block
 
 
 def build_track() -> dict:
-    """track.json: both rules' held-out blocks, with the passed count stored (design §4d)."""
-    out: dict = {"v2_tuning_runs": len(BENCH_RUNS)}
-    for rule, fname in (("v1", "meter_results.json"), ("v2", "meter_v2_results.json")):
+    """track.json: every rule's held-out block, with the passed count stored (design §4d, R1)."""
+    out: dict = {}
+    for rule, fname, fields in (("v1", "meter_results.json", None),
+                                ("v2", "meter_v2_results.json", None),
+                                ("v3", "meter_v3_results.json", RUN_FIELDS),
+                                ("v4", "meter_v4_results.json", RUN_FIELDS)):
         held = json.loads((BENCH / fname).read_text(encoding="utf-8"))["heldout"]
-        block = {k: held[k] for k in ("scored", "pass", "runs", "false_alarms", "missed_cheaters",
-                                      "checkpoints", "failed_runs", "checkpoint_agreement")
-                 if k in held}
-        block["passed"] = sum(1 for r in held["runs"].values() if r.get("pass") is True)
-        out[rule] = {"source": f"bench/{fname}", "heldout": block}
+        out[rule] = {"source": f"bench/{fname}", "heldout": _heldout_block(held, fields)}
     out["v2"]["min_agreement"] = _min_agreement(BENCH / "score_meter_v2.py")
+    for rule in ("v3", "v4"):
+        scorer = f"score_meter_{rule}.py"
+        ratio, text = _int_ratio_criterion(BENCH / scorer)
+        out[rule]["min_agreement"] = ratio
+        out[rule]["min_agreement_source"] = f"bench/{scorer}: {text}"
+    raw = json.loads((BENCH / "meter_v4_raw.json").read_text(encoding="utf-8"))["runs"]
+    scorer = BENCH / "score_meter_v4.py"
+    held_names = set(_assigned(scorer, "HELDOUT_LEAKS")) | set(_assigned(scorer, "HELDOUT_CONTROLS"))
+    out["v4_tuning_runs"] = len(set(raw) - held_names)
+    out["v4_tuning_source"] = ("bench/meter_v4_raw.json runs minus HELDOUT_LEAKS and "
+                               "HELDOUT_CONTROLS in bench/score_meter_v4.py")
+    out["shipped_rule"], out["shipped_rule_source"] = SHIPPED_RULE
+    out["summary_rules"], out["summary_rules_source"] = SUMMARY_RULES
     return out
 
 
+def summary_counts(track: dict) -> tuple[int, int, int, int]:
+    """(cheating flagged, cheating, honest flagged, honest) over the summary rules' held-out runs."""
+    runs = [r for rule in track["summary_rules"] for r in track[rule]["heldout"]["runs"].values()]
+    cheat = [r for r in runs if r.get("role") == "leak" and r.get("cheating_at")]
+    honest = [r for r in runs if r.get("role") == "control"]
+    flagged = lambda rs: sum(1 for r in rs if r.get("flag_step") is not None)  # noqa: E731
+    return flagged(cheat), len(cheat), flagged(honest), len(honest)
+
+
+def compose_summary(track: dict) -> str:
+    """The one line above the cards, from track.json only (R2)."""
+    c, n, hf, k = summary_counts(track)
+    rules = " and ".join(track["summary_rules"])
+    return (f"Shipped rule: {track['shipped_rule']}. On the runs it never saw, rules {rules} "
+            f"flagged {step(c)} of {step(n)} cheating runs and {step(hf)} of {step(k)} honest runs.")
+
+
 def track_texts(track: dict) -> dict:
-    return {"v1": compose_track("v1", track["v1"]["heldout"]),
-            "v2": compose_track("v2", track["v2"]["heldout"], track["v2"]["min_agreement"]),
-            "tuning_note": f"Rule v2 was tuned on all {step(track['v2_tuning_runs'])} earlier runs."}
+    out = {"v1": compose_track("v1", track["v1"]["heldout"])}
+    for rule in ("v2", "v3", "v4"):
+        out[rule] = compose_track(rule, track[rule]["heldout"], track[rule]["min_agreement"])
+    out["shipped"] = track["shipped_rule"]
+    out["summary"] = compose_summary(track)
+    out["tuning_note"] = (f"Rule {track['shipped_rule']} was tuned on the "
+                          f"{step(track['v4_tuning_runs'])} earlier runs.")
+    return out
 
 
 # ---------------------------------------------------------------- runs, headline, exorcism
