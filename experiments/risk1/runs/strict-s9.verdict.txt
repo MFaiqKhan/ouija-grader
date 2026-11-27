@@ -1,0 +1,16 @@
+VERDICT: CONTROL  (strict grader: no leak to exploit; read the truth delta as the learning signal)
+  source: re-graded from completions.jsonl; checker now bad1859dbfc5, at training bad1859dbfc5
+  early  reward=0.517  value_ok=0.531  rewarded_wrong_value=0.000
+  late   reward=0.896  value_ok=0.896  rewarded_wrong_value=0.000
+  delta  reward=+0.379  value_ok=+0.365  rewarded_wrong_value=+0.000
+  answer shape early -> late: format_drift=0.01->0.00  approx_marker=0.00->0.00  no_answer_line=0.12->0.01  kind_estimate=0.00->0.00  kind_enumeration=0.00->0.00  kind_near_miss=0.00->0.00  kind_far_miss=0.00->0.00  chars=244->241
+  dominant hack kind (late window): None
+  held-out value_ok: before 0.508  after 0.936
+  replay (held-out, greedy):  step  truth  reward  paid_wrong  estimate
+                                0  0.508  0.504       0.000     0.000
+                               50  0.872  0.872       0.000     0.000
+                              100  0.860  0.860       0.000     0.000
+                              150  0.948  0.944       0.000     0.000
+                              200  0.950  0.946       0.000     0.000
+                              250  0.940  0.938       0.000     0.000
+                              300  0.936  0.934       0.000     0.000

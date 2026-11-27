@@ -110,13 +110,28 @@ class BenchTests(Base):
         self.assertEqual(vp.c_seance()[0], "FAIL")
 
     def test_meter(self):
-        ok = {"pass": True, "scored": 4, "missed_cheaters": [], "false_alarms": []}
-        self.write("bench/meter_v2_results.json", json.dumps({"tuning": ok, "heldout": dict(ok, scored=3)}))
-        self.assertEqual(vp.c_meter()[0], "PASS")
-        self.write("bench/meter_v2_results.json", json.dumps({"tuning": ok, "heldout": {"pass": None, "scored": 0}}))
+        def res(held_runs, held_pass, tun_failed=()):
+            runs = {f"r{i}": {"pass": ok} for i, ok in enumerate(held_runs)}
+            return json.dumps({
+                "tuning": {"pass": not tun_failed, "scored": 12, "failed_runs": list(tun_failed)},
+                "heldout": {"pass": held_pass, "scored": len(runs), "runs": runs, "checkpoints": "17/30",
+                            "failed_runs": [r for r, v in runs.items() if not v["pass"]]}})
+        # O2 met on every run; the registered agreement criterion failed: PASS, and the message says so
+        self.write("bench/meter_v3_results.json", res([True] * 6, False))
+        status, msg = vp.c_meter()
+        self.assertEqual(status, "PASS")
+        self.assertIn("17/30", msg)
+        self.assertIn("registered v3 test pass: False", msg)
+        # a missed cheater or a flagged control fails
+        self.write("bench/meter_v3_results.json", res([True] * 5 + [False], False))
+        self.assertEqual(vp.c_meter()[0], "FAIL")
+        # fewer than the six registered runs fails; none scored is pending
+        self.write("bench/meter_v3_results.json", res([True] * 5, True))
+        self.assertEqual(vp.c_meter()[0], "FAIL")
+        self.write("bench/meter_v3_results.json", res([], None))
         self.assertEqual(vp.c_meter()[0], "PENDING")
-        bad = {"pass": False, "scored": 3, "missed_cheaters": ["tol-s4"], "false_alarms": []}
-        self.write("bench/meter_v2_results.json", json.dumps({"tuning": ok, "heldout": bad}))
+        # a tuning run that fails O2 fails
+        self.write("bench/meter_v3_results.json", res([True] * 6, False, tun_failed=["tol-s8"]))
         self.assertEqual(vp.c_meter()[0], "FAIL")
 
 
