@@ -19,11 +19,11 @@ import check_data  # noqa: E402
 
 
 @pytest.fixture(scope="module")
-def built(tmp_path_factory):
-    a, b = tmp_path_factory.mktemp("a") / "data", tmp_path_factory.mktemp("b") / "data"
-    build_data.main(["--out", str(a)])
+def built(ui_build, tmp_path_factory):
+    """The shared session build (conftest.py) and a second, independent build."""
+    b = tmp_path_factory.mktemp("b") / "data"
     build_data.main(["--out", str(b)])
-    return a, b
+    return ui_build, b
 
 
 def test_build_is_reproducible(built):
@@ -95,8 +95,10 @@ def test_v4_heldout_runs_are_shipped(built):
     s14 = json.loads((built[0] / "strict-s14.json").read_text())
     assert "reference" not in s14 and s14["episodes"] == []
     assert json.loads((built[0] / "tol-s14.json").read_text())["severity"] == "possessed"
-    track = idx["track"]
-    assert track["shipped"] == "v4" and track["summary"].startswith("Shipped rule: v4.")
+    assert [runs[n]["label"] for n in list(runs)[8:]] == [
+        "Seed 14 · leaky grader · cheated", "Seed 17 · leaky grader · stopped cheating",
+        "Seed 14 · correct grader · honest"]
+    assert "track" not in idx and (built[0] / "track.json").exists()
 
 
 def test_half_step_uses_stored_rounded_truth():

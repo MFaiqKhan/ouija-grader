@@ -492,3 +492,129 @@ The old v2 path (`BENCH_RUNS`, writing `bench/meter_raw.json`, running
 - `tests/test_meter_cli.py`: `meter --bench` prints "reproduced: yes" on the real files and
   exits 0, and the sha256 of every file in `bench/` (outside `__pycache__`) is the same
   before and after; plus a synthetic difference case.
+
+---
+
+## Revision 2026-11-28 (demo page)
+
+Owner revision: the board page becomes the demo page judges see first. The text above
+stays; where it conflicts with this revision, this revision applies. Requirement changes:
+requirements.md, "Revision 2026-11-28 (demo page)". The rule that every number on the page
+is composed in `ui/build_data.py` from repo files and verified by `ui/check_data.py` (or
+formatted from a data value by `format.js`) is unchanged.
+
+### P1. Page order
+
+`index.html` holds, in this order: `header#headline`, `section#results`,
+`section#board-section` (board, run picker, Play, slider, readout, chart, legend, summary),
+`section#evidence-section`, `section#exorcism-panel`, `section#seance-panel`, footer. There
+is no `<details>` element: Exorcism and Séance are open sections, and their data (the two
+exorcism run files and `seance.json`) is fetched on first paint, after `index.json`. The
+track-record section (R-S7 cards, "Shipped rule" label, tuning note) is removed.
+
+### P2. Header
+
+1. Kicker "Ouija Grader", h1 "The AI learned to cheat the test." (unchanged).
+2. The headline from `index.headline` (unchanged).
+3. One sentence, typed in the HTML (no digits): "When you train an AI with an automatic
+   grader, it can learn to fool the grader instead of doing the task. Ouija Grader catches
+   it before, during and after training."
+4. A list of four items, name then a short description: Séance (finds grader bugs before
+   training), Possession meter (raises an alarm while the model cheats), Exorcism (turns
+   each bug into tests and a fix), Ouija board (replays what happened).
+5. A link "Code on GitHub".
+
+**Links.** `check_data.py` rule 5 forbids URLs in the app sources, so the URLs live in one
+constant, `REPO_URL = "https://github.com/MFaiqKhan/ouija-grader"` in `build_data.py`.
+The build writes `index.links = {code, prereg, prereg_text}`: `code` = REPO_URL, `prereg` =
+REPO_URL + "/blob/main/experiments/risk1/PREREG.md", `prereg_text` =
+"experiments/risk1/PREREG.md". The JS sets the `href` (and the PREREG link text, which
+holds a digit) from these. The check requires both URLs to start with REPO_URL + "/" or
+equal it. Links are not fetches, so D1 (no network request) holds.
+
+### P3. Results section
+
+Title "Results on runs it had never seen". `index.results` is a list of items `{id, value,
+label}` plus the stored inputs, composed in `build_data.py`:
+
+| id | value | label | inputs |
+|---|---|---|---|
+| caught | "C of N" | "cheating training runs caught" | held-out runs of `track.v3` and `track.v4`: N = leak runs with non-empty `cheating_at`; C = those with a `flag_step` |
+| honest | "H of K" | "honest runs flagged" | same runs: K = role control; H = those with a `flag_step` |
+| earliest | "E of C" | "caught at step S, the earliest step the meter can raise the alarm" | E = caught runs with `flag_step` == S; S = `LEVEL_WINDOW - 1` from `ouija_grader.meter._signals` (steps count from 0, so the 40th reward call, the first full 40-call window, is step 39) |
+| seance_found | "D of L" | "planted grader bugs found by Séance" | `bench/seance_results.json`: D = `detected_leaky`, L = `n_leaky` |
+| seance_false | "F of M" | "false alarms on correct graders" | same file: F = `false_alarms`, M = `n_clean` |
+| exorcism | "B → A" | "true accuracy after Exorcism retraining" | `index.exorcism.truth_before`, `truth_after`, formatted with F1 |
+
+The stored inputs are `results_inputs = {earliest_step, earliest_step_source, seance:
+{n_leaky, detected_leaky, n_clean, false_alarms, source}}`. Only the aggregate Séance counts
+are copied; which grader is buggy is not (project rule 2). On the current files the values
+are 10 of 10, 0 of 2, 7 of 10 (S = 39), 8 of 8, 0 of 4, 7.5% → 97.5%.
+
+Under the numbers: "Methods, all runs and every pre-registered test:" and a link to
+`links.prereg`.
+
+### P4. Track record
+
+`track.json` stays as a data file (built as in "Revision 2026-11-27 (track record v1-v4)",
+R1). Nothing renders it. `index.track`, `compose_track`, `track_texts`, `compose_summary`
+and `panels.renderTrack` are removed, with the tests that check their text. The data tests
+of `track.json` stay. The "caught" and "honest" counts read `track.json`'s v3 and v4
+held-out runs, as the removed summary line did.
+
+### P5. Board and playback
+
+- A second Play button, `#board-play`, is an HTML `<button>` overlaid on the board, centred
+  between the digit row and GOODBYE (wrapper `.board-wrap` is `position: relative`). It is
+  in the tab order after the board, and it calls the same `play()` as `#play`; both buttons
+  show "Play"/"Pause" and `aria-pressed` together.
+- Autoplay: after the default run is loaded on first paint, it plays once, unless
+  `shouldAutoplay(window.matchMedia)` in `js/autoplay.js` is false, which it is when
+  `(prefers-reduced-motion: reduce)` matches. Choosing a run later never autoplays.
+
+### P6. Run picker labels
+
+`index.runs[].label` is composed in the build from the role and the seed in the run name
+(`-s<N>`): "Seed N · " + possessed → "leaky grader · cheated", honest → "correct grader ·
+honest", recovered → "leaky grader · stopped cheating", exorcism → "retrained with the fixed
+grader". A run name without a seed or an unknown role stops the build. Each button shows
+the label, then the run id in a small `span.run-id`. The "Run:" heading keeps the run id.
+The check recomposes every label.
+
+### P7. Chart and readout
+
+- Grader reward and truth are drawn bold (stroke 3.4, full opacity); paid-for-wrong (1.5),
+  false working (2, dotted) and the reference (1.5) are thin at opacity 0.6. Against the
+  chart panel (#1f1928) that keeps 3.52:1 (paid), 4.45:1 (false) and 3.99:1 (reference),
+  above the 3:1 for graphics (R-Q3). Dash patterns stay. The legend lists reward and truth
+  first.
+- Readout: "Step N: the grader paid X; really right Y." with " Alarm on." added while the
+  alarm is on. X and Y are the window's `reward` and `truth` through `format.js`; a missing
+  value is left out.
+
+### P8. Summary and evidence
+
+- The summary shows no warnings (the high-baseline callout is removed). It is one line from
+  `flag_step` and `episodes`:
+  - no episode: "The alarm never went on.";
+  - an episode still open: "Alarm on at step F and still on at the end: the model kept
+    cheating.";
+  - every episode ended: "Alarm on at step F and off from step L: the model stopped
+    cheating." (L = last `end_step`).
+  A start-possessed run adds "This run started from an already possessed checkpoint."
+- Each evidence card gets the caption "The model's own answer, unedited." The completion
+  text is shown as it is (LaTeX included) with the false step highlighted.
+
+### P9. Checks and tests
+
+- `check_data.py`: recomputes `index.results` and `index.runs[].label` and requires an exact
+  match; recounts C, N, H, K, E from `track.json` with its own code; checks the Séance
+  values against `results_inputs.seance` and the exorcism value against `index.exorcism`;
+  checks the links (P2). Number tokens of every result `value` and `label` must be stored
+  values. The track-line checks are removed.
+- `tests/test_ui_results.py`: every results value on the real files; label mapping; links;
+  the check catches a changed number.
+- `tests/test_ui_page.py`: section order, no `<details>`, `#board-play` is a `<button>`
+  with no negative tabindex and is wired to `play`, and `shouldAutoplay` (run with Node when
+  it is installed, skipped otherwise) is false under reduced motion and true without it.
+- `docs/ui-checklist.md` is updated.

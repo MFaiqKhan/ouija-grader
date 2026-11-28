@@ -7,11 +7,12 @@ Checks, without a browser (design §5):
 2. the file set is exactly index/seance/track plus one file per shipped run, and no file is
    named after an off-limits held-out run (their names may appear only in track data);
 3. the folder is under 3 MB;
-4. every number in the headline, exorcism and track texts comes from stored data: each
+4. every number in the headline, exorcism and results texts comes from stored data: each
    composed object is recomputed from the stored values and must match exactly, and every
-   number token in the texts must be one of the stored values formatted with F1/F2 (per
-   rule for v1-v4); the summary line's four counts are recounted from track.json here,
-   independently of the composer, and must match in order (Revision 2026-11-27);
+   number token in the texts must be one of the stored values formatted with F1/F2. The
+   results counts are recounted from track.json here, with this file's own loop; the run
+   picker labels are recomposed; both links sit under REPO_URL (Revision 2026-11-28 (demo
+   page), P9). index.json carries no track-record texts any more;
 5. the app sources under ui/ (HTML, CSS, JS) hold no http(s) URL outside comments and no
    "clear_step" in JS; every numeric literal in JS is in js/layout.js (sizes, durations,
    margins), other JS files use only 0, 1, 2, -1 and 0.5; visible HTML text has no digits
@@ -31,8 +32,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from build_data import (  # noqa: E402
-    DEFAULT_OUT, DEFAULT_RUN, EXORCISM, MAX_TOTAL, OFF_LIMITS, RUNS, build_exorcism,
-    build_headline, pct, step, track_texts,
+    DEFAULT_OUT, DEFAULT_RUN, EXORCISM, LEVEL_WINDOW, MAX_TOTAL, OFF_LIMITS, REPO_URL, RUNS,
+    build_exorcism, build_headline, build_results, pct, run_label, step,
 )
 
 UI = Path(__file__).resolve().parent
@@ -48,7 +49,6 @@ EX_KEYS = {"step", "a", "b", "answer", "completion", "reward", "first_false"}
 # JS files may use only these. "-1" is the literal 1 after a minus sign.
 LAYOUT_JS = "layout.js"
 JS_ALLOWED = {"0", "1", "2", "0.5"}
-RULES = ("v1", "v2", "v3", "v4")
 JS_NUMBER = re.compile(r"(?<![\w.$#])\d+(?:\.\d+)?(?:[eE][+-]?\d+)?")
 
 
@@ -132,41 +132,82 @@ def check_texts(index: dict, runs: dict, track: dict, e: Errors) -> None:
     check_numbers("exorcism", ex.get("text", ""),
                   allowed_tokens([ex.get(k) for k in ("truth_before", "truth_after", "half_level",
                                                       "half_step", "chars_start", "chars_end")]), e)
-    tt, want = index.get("track", {}), track_texts(track)
-    e.need(tt == want, "track lines differ from the ones composed from track.json")
-    for rule in RULES:
-        h = track[rule]["heldout"]
-        vals = [h.get("scored"), h.get("passed"), h.get("checkpoints"),
-                track[rule].get("min_agreement")]
-        for r in h.get("runs", {}).values():
-            vals += [r.get("flag_step")] + list(r.get("cheating_at") or []) + list(r.get("too_close_at") or [])
-        allowed = allowed_tokens(vals)
-        for line in tt.get(rule, {}).get("lines", []):
-            check_numbers(f"track {rule}", line, allowed, e)
-    check_numbers("tuning note", tt.get("tuning_note", ""),
-                  allowed_tokens([track.get("v4_tuning_runs")]), e)
-    check_summary(tt.get("summary", ""), track, e)
+    e.need("track" not in index, "index.json still carries track-record texts (removed 2026-11-28)")
+    check_results(index, track, e)
+    check_labels(index, e)
+    check_links(index, e)
 
 
-def check_summary(text: str, track: dict, e: Errors) -> None:
-    """Recount the summary's four numbers from track.json with this file's own code (R5).
+def recount(track: dict, earliest: int) -> dict[str, int]:
+    """The results counts again, with this file's own loop (not build_data's).
 
-    Over the held-out runs of every rule in summary_rules: cheating runs (leak, non-empty
-    cheating_at) flagged and total, honest runs (control) flagged and total. The number
-    tokens of the line must be exactly these, in this order.
+    Over the held-out runs of track.json's summary_rules: cheating runs (leak, non-empty
+    cheating_at), those flagged, those flagged at `earliest`, controls, controls flagged.
     """
-    cf = ct = hf = ht = 0
+    n = {"cheating": 0, "caught": 0, "earliest": 0, "honest": 0, "honest_flagged": 0}
     for rule in track.get("summary_rules", []):
         for r in track[rule]["heldout"]["runs"].values():
-            flagged = r.get("flag_step") is not None
+            flag = r.get("flag_step")
             if r.get("role") == "leak" and len(r.get("cheating_at") or []) > 0:
-                ct, cf = ct + 1, cf + flagged
+                n["cheating"] += 1
+                if flag is not None:
+                    n["caught"] += 1
+                    n["earliest"] += flag == earliest
             elif r.get("role") == "control":
-                ht, hf = ht + 1, hf + flagged
-    got = NUMBER.findall(text)
-    want = [step(cf), step(ct), step(hf), step(ht)]
-    e.need(got == want, f"summary numbers {got} != {want} recounted from track.json")
-    e.need(f"Shipped rule: {track.get('shipped_rule')}." in text, "summary does not name shipped_rule")
+                n["honest"] += 1
+                n["honest_flagged"] += flag is not None
+    return n
+
+
+def check_results(index: dict, track: dict, e: Errors) -> None:
+    """Every value and label of the results section from ui/data (design P3, P9)."""
+    inputs = index.get("results_inputs") or {}
+    earliest = inputs.get("earliest_step")
+    e.need(earliest == LEVEL_WINDOW - 1, f"earliest_step {earliest} != meter LEVEL_WINDOW - 1")
+    seance, exo = inputs.get("seance") or {}, index.get("exorcism") or {}
+    n = recount(track, earliest)
+    want_values = {
+        "caught": f"{step(n['caught'])} of {step(n['cheating'])}",
+        "honest": f"{step(n['honest_flagged'])} of {step(n['honest'])}",
+        "earliest": f"{step(n['earliest'])} of {step(n['caught'])}",
+        "seance_found": f"{step(seance.get('detected_leaky', -1))} of {step(seance.get('n_leaky', -1))}",
+        "seance_false": f"{step(seance.get('false_alarms', -1))} of {step(seance.get('n_clean', -1))}",
+        "exorcism": f"{pct(exo.get('truth_before', 0))} → {pct(exo.get('truth_after', 0))}",
+    }
+    items = index.get("results") or []
+    e.need([i.get("id") for i in items] == list(want_values), "results ids or order differ")
+    allowed = allowed_tokens([earliest] + [v for k, v in seance.items() if k != "source"]
+                             + [exo.get("truth_before"), exo.get("truth_after")]
+                             + list(n.values()))
+    for item in items:
+        iid = item.get("id")
+        e.need(item.get("value") == want_values.get(iid),
+               f"results {iid}: value {item.get('value')!r} != {want_values.get(iid)!r} recounted")
+        check_numbers(f"results {iid}", f"{item.get('value', '')} {item.get('label', '')}", allowed, e)
+    lab = next((i.get("label", "") for i in items if i.get("id") == "earliest"), "")
+    e.need(f"step {step(earliest)}," in lab if earliest is not None else False,
+           "results earliest: label does not name the earliest step")
+    want = build_results(track, inputs, exo) if items else []
+    e.need(items == want, "results differ from the ones composed from the stored data")
+
+
+def check_labels(index: dict, e: Errors) -> None:
+    """Run picker labels recomposed from the role and the seed in the name (design P6)."""
+    for r in index.get("runs", []):
+        try:
+            want = run_label(r.get("name", ""), r.get("role", ""))
+        except ValueError as exc:
+            e.append(f"run label: {exc}")
+            continue
+        e.need(r.get("label") == want, f"{r.get('name')}: label {r.get('label')!r} != {want!r}")
+
+
+def check_links(index: dict, e: Errors) -> None:
+    links = index.get("links") or {}
+    e.need(links.get("code") == REPO_URL, "links.code is not REPO_URL")
+    e.need(str(links.get("prereg", "")).startswith(REPO_URL + "/"), "links.prereg is not under REPO_URL")
+    e.need(str(links.get("prereg", "")).endswith(str(links.get("prereg_text", "-"))),
+           "links.prereg_text does not match the link")
 
 
 def _strip_comments(text: str, suffix: str) -> str:

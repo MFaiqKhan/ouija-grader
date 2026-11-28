@@ -1,6 +1,6 @@
-// Wiring for the Ouija board page. The first screen (headline, board, run picker, track
-// record) comes from index.json alone; the default run's file is fetched after that paint,
-// and every other file only when it is needed (ouija-board requirements Q7).
+// Wiring for the demo page. The first screen (header, results, board, run picker) comes
+// from index.json alone; the default run, the two exorcism runs and seance.json are fetched
+// right after that paint, other run files only when chosen (Revision 2026-11-28, Q7).
 // One playback clock drives the board and the timeline; play, pause, the scrubber, hover
 // and the keyboard all move the same step counter.
 
@@ -9,6 +9,7 @@ import { loadIndex, loadJson, loadRun } from "./data.js";
 import * as board from "./board.js";
 import * as timeline from "./timeline.js";
 import * as panels from "./panels.js";
+import { shouldAutoplay } from "./autoplay.js";
 
 const $ = (id) => document.getElementById(id);
 const state = { index: null, run: null, chart: null, i: 0, playing: false, t0: 0, spelled: false };
@@ -38,11 +39,18 @@ function liveReadout(on) {
   $("readout").setAttribute("aria-live", on ? "polite" : "off");
 }
 
+// Both Play buttons (the one on the board and the one by the slider) show the same state.
+const PLAY_BUTTONS = ["play", "board-play"];
+function showPlaying(on) {
+  for (const id of PLAY_BUTTONS) {
+    $(id).textContent = on ? "Pause" : "Play";
+    $(id).setAttribute("aria-pressed", on ? "true" : "false");
+  }
+}
 function stop() {
   state.playing = false;
   liveReadout(true);
-  $("play").textContent = "Play";
-  $("play").setAttribute("aria-pressed", "false");
+  showPlaying(false);
 }
 
 function tick(now) {
@@ -77,8 +85,7 @@ function play() {
   state.playing = true;
   liveReadout(false);
   state.t0 = performance.now() - (state.i / Math.max(lastIndex(), 1)) * PLAY_MS;
-  $("play").textContent = "Pause";
-  $("play").setAttribute("aria-pressed", "true");
+  showPlaying(true);
   requestAnimationFrame(tick);
 }
 
@@ -136,20 +143,38 @@ function runPicker(index) {
     const b = document.createElement("button");
     b.type = "button";
     b.dataset.run = r.name;
-    b.textContent = `${r.name} · ${r.role}`;
+    // Plain label composed by build_data.py ("Seed 2 · leaky grader · cheated"); the run
+    // id follows as small secondary text.
+    const id = Object.assign(document.createElement("span"), { className: "run-id", textContent: r.name });
+    b.append(document.createTextNode(r.label), id);
     b.addEventListener("click", () => selectRun(r.name));
     box.append(b);
   }
 }
 
-function onOpen(details, load) {
-  let done = false;
-  details.addEventListener("toggle", () => {
-    if (details.open && !done) {
-      done = true;
-      load();
+function setLink(a, href, text) {
+  a.href = href;
+  if (text !== undefined) a.textContent = text;
+}
+
+async function loadSeance(index) {
+  try {
+    panels.renderSeance($("grader"), $("ghosts"), await loadJson(index.seance_file));
+  } catch {
+    missing($("ghosts"), index.seance_file);
+  }
+}
+
+async function loadExorcism(index) {
+  for (const [id, name] of [["exo-before", index.exorcism.before], ["exo-after", index.exorcism.after]]) {
+    try {
+      const run = await loadRun(name);
+      minis.set(id, run);
+      timeline.render($(id), run, { compact: true });
+    } catch {
+      missing($("exorcism-text"), `${name}.json`);
     }
-  });
+  }
 }
 
 async function main() {
@@ -163,35 +188,26 @@ async function main() {
   state.index = index;
   $("headline-text").textContent = index.headline.text;
   $("headline-source").textContent = `${index.headline.run}, ${index.headline.source}`;
+  setLink($("code-link"), index.links.code);
+  setLink($("prereg-link"), index.links.prereg, index.links.prereg_text);
+  panels.renderResults($("results-list"), index.results);
   board.init($("board"), $("board-live"));
   runPicker(index);
-  panels.renderTrack($("track"), index.track);
   panels.renderExorcism($("exorcism-text"), index.exorcism);
 
-  $("play").addEventListener("click", play);
+  for (const id of PLAY_BUTTONS) $(id).addEventListener("click", play);
   $("scrub").addEventListener("input", (e) => { stop(); setStep(Number(e.target.value)); });
 
-  onOpen($("seance-panel"), async () => {
-    try {
-      panels.renderSeance($("grader"), $("ghosts"), await loadJson(index.seance_file));
-    } catch {
-      missing($("ghosts"), index.seance_file);
-    }
-  });
-  onOpen($("exorcism-panel"), async () => {
-    for (const [id, name] of [["exo-before", index.exorcism.before], ["exo-after", index.exorcism.after]]) {
-      try {
-        const run = await loadRun(name);
-        minis.set(id, run);
-        timeline.render($(id), run, { compact: true });
-      } catch {
-        missing($("exorcism-text"), `${name}.json`);
-      }
-    }
-  });
-
   watchResize();
-  requestAnimationFrame(() => selectRun(index.default_run));
+  // After the first paint: the default run, played once unless reduced motion is set
+  // (autoplay.js), then the data of the open Exorcism and Séance sections.
+  requestAnimationFrame(async () => {
+    await selectRun(index.default_run);
+    const mm = window.matchMedia ? window.matchMedia.bind(window) : undefined;
+    if (state.run && shouldAutoplay(mm)) play();
+    loadExorcism(index);
+    loadSeance(index);
+  });
 }
 
 main();

@@ -204,3 +204,28 @@ they differ. Design: design.md, "Revision 2026-11-27 (track record v1-v4)".
 | Out of scope | Any run other than the eleven in D5. |
 | U4 | Also: the summary line's four numbers are recounted from `track.json` by the check's own code and must match in order; v3/v4 line numbers and the tuning note's number must be stored values. |
 | M1 | `ouija-grader meter --bench` reruns the meter with no reference on every run named in `bench/meter_v4_raw.json`, writes its output only to a temporary folder, compares flag step, severity and episodes with the raw file, prints "reproduced: yes" (exit 0) or every difference (exit 1), and then prints the stored summary from `bench/meter_v4_results.json`. It writes nothing in `bench/`. |
+
+---
+
+## Revision 2026-11-28 (demo page)
+
+Owner revision: the board page is the demo page judges see first. Rows above stay; these
+replace them where they differ. Design: design.md, "Revision 2026-11-28 (demo page)".
+Unchanged: every number on the page is composed in `ui/build_data.py` from repo files and
+verified by `ui/check_data.py`, or formatted from a data value by `format.js` (D9).
+
+| # | Requirement (revised or new) |
+|---|---|
+| S0 | Page order: header, results, the board (with run picker, chart, summary), evidence, Exorcism, Séance. No `<details>`; Exorcism and Séance are open, with their data loaded on first paint. |
+| S1 | Header, in order: kicker "Ouija Grader"; h1 "The AI learned to cheat the test."; the headline from data; the sentence "When you train an AI with an automatic grader, it can learn to fool the grader instead of doing the task. Ouija Grader catches it before, during and after training."; four items (Séance: finds grader bugs before training; Possession meter: raises an alarm while the model cheats; Exorcism: turns each bug into tests and a fix; Ouija board: replays what happened); a link "Code on GitHub" to the repository URL, held in one constant in `build_data.py`. |
+| S1b | Results section "Results on runs it had never seen": big values with one short label each, composed from data: cheating training runs caught (held-out leak runs of v3 and v4 with non-empty `cheating_at` that have a `flag_step`), honest runs flagged (their held-out controls), caught at the earliest step (from the meter's 40-call window constant), planted grader bugs found by Séance and false alarms on correct graders (`bench/seance_results.json` counts), true accuracy before and after Exorcism (the exorcism block). Below: "Methods, all runs and every pre-registered test:" with a link to `experiments/risk1/PREREG.md` on GitHub. |
+| S2 | Also: a Play button on the board (overlaid, centre bottom), keyboard reachable, same action as the other Play. On first load the default run plays once by itself, unless `prefers-reduced-motion: reduce` is set. |
+| S3 | Also: grader reward and truth bold, the other lines thin and lighter; legend lists reward and truth first. Readout in plain words: "Step N: the grader paid X; really right Y." |
+| S4 | Also: each card has the caption "The model's own answer, unedited."; the text stays as recorded (LaTeX included) with the false step highlighted. |
+| S3b | Run summary: no warning callouts; one plain line on when the alarm went on and whether it was on at the end, for example "Alarm on at step 39 and still on at the end: the model kept cheating." |
+| S7 | Removed from the page. `track.json` stays as a data file and is not rendered. |
+| D11 | Run picker labels "Seed N · <plain role>" composed in the build: possessed → "leaky grader · cheated", honest → "correct grader · honest", recovered → "leaky grader · stopped cheating", exorcism → "retrained with the fixed grader". The run id stays as small secondary text and in the "Run:" heading. |
+| D1 | Also: the page has outbound links (GitHub), which are not requests; the app still fetches only `ui/data/`. |
+| Q7 | First screen from `index.json`; the default run, the two exorcism runs and `seance.json` load right after the first paint; other run files load on demand. |
+| U4 | Also: every value and label in the results section is recomputed from `ui/data/` and must match; the run labels are recomposed; the two URLs start with the repository constant. The track-line checks are removed. |
+| U8 | Tests: every header and results number, the label mapping, the section order, no `<details>`, the board Play button exists and is keyboard reachable, autoplay is skipped under reduced motion. |

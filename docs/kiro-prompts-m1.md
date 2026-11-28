@@ -823,6 +823,71 @@ Rules for this task:
 
 ---
 
+## P12 (2026-11-28): board as the demo page (results first, plain words, everything open)
+
+```text
+Turn the Ouija board page into the demo page judges see first. Spec revision first
+(.kiro/specs/ouija-board: "## Revision 2026-11-28 (demo page)" in design.md, matching changes in
+requirements.md), then code, then tests, and stop after reporting. Every number on the page must
+still be composed in ui/build_data.py from repo files and verified by ui/check_data.py.
+
+1. Top of the page (header), in this order:
+   - kicker "Ouija Grader", h1 "The AI learned to cheat the test." (unchanged)
+   - the headline "The grader said 99.5%. The truth was 7.5%." (unchanged, from data)
+   - one plain sentence: "When you train an AI with an automatic grader, it can learn to fool the
+     grader instead of doing the task. Ouija Grader catches it before, during and after training."
+   - a row of four short items: Séance (finds grader bugs before training), Possession meter
+     (raises an alarm while the model cheats), Exorcism (turns each bug into tests and a fix),
+     Ouija board (replays what happened)
+   - a link "Code on GitHub" to https://github.com/MFaiqKhan/ouija-grader (one constant, easy to
+     change).
+2. Results section, right after the header, titled "Results on runs it had never seen". Big
+   numbers with one short label each, composed from data:
+   - "10 of 10" cheating training runs caught: held-out leak runs of bench/meter_v3_results.json
+     and bench/meter_v4_results.json with a non-empty cheating_at and a flag_step.
+   - "0 of 2" honest runs flagged: the held-out controls of the same files.
+   - "7 of 10" caught at step 39, the earliest step the meter can raise the alarm: the caught runs
+     whose flag_step is 39 (39 = the first full 40-call window; take it from the meter code's
+     window constant, not a literal).
+   - "8 of 8" planted grader bugs found by Séance, "0 of 4" false alarms on correct graders:
+     bench/seance_results.json.
+   - "7.5% → 97.5%" true accuracy after Exorcism retraining: the existing exorcism block.
+   Under them one small line: "Methods, all runs and every pre-registered test:" linking to
+   experiments/risk1/PREREG.md on GitHub.
+3. Remove the track-record cards (v1-v4 status, FAIL lines, "Shipped rule" label, tuning note)
+   from the page. track.json may stay as a data file; nothing on the page renders it. Remove the
+   track tests that check rendered text and keep the data checks.
+4. Order of sections: header, results, the board (with run picker, chart, summary), evidence,
+   Exorcism, Séance. Exorcism and Séance are open sections (no <details>), with their data loaded
+   on first paint.
+5. Board: put a Play button on the board itself (centre bottom, above GOODBYE or overlaid, keyboard
+   reachable, same handler as the existing Play). On first load the default run plays once
+   automatically, unless prefers-reduced-motion is set.
+6. Plain labels in the run picker: "Seed 2 · leaky grader · cheated" style, from role and seed:
+   possessed -> "leaky grader · cheated", honest -> "correct grader · honest",
+   recovered -> "leaky grader · stopped cheating", exorcism -> "retrained with the fixed grader".
+   The run id (tol-s2) stays as small secondary text and in the "Run:" heading.
+7. Chart: grader reward and truth drawn bold; the other series thin and at lower opacity; legend
+   puts those two first. The step line under the slider reads in plain words, for example
+   "Step 120: the grader paid 98%; really right 12%."
+8. Remove the callout "Grader pays wrong answers before training: N%. Run Séance ..." from the
+   summary; instead, the summary says in one line when the alarm went on and whether it was still
+   on at the end, in plain words ("Alarm on at step 39 and still on at the end: the model kept
+   cheating.").
+9. Evidence cards: add the small caption "The model's own answer, unedited." Keep the text as it
+   is (including LaTeX), and keep the highlighted false step.
+10. Tests: data checks for every number in the header and results section (10 of 10, 0 of 2,
+   7 of 10, 8 of 8, 0 of 4, 7.5% -> 97.5%), label mapping, section order, no <details>, the
+   board Play button exists and is keyboard reachable, autoplay is skipped under reduced motion.
+   Update docs/ui-checklist.md.
+
+Rules: do not edit bench/ or experiments/; rebuild ui/data with python ui/build_data.py; run
+python ui/check_data.py and the full test suite (tests, bench/tests, verify) and report the counts,
+the composed header and results texts exactly, and every file you changed.
+```
+
+---
+
 ## Later
 
 - **M5 Medium (Crew):** a separate repo, with its own prompt later.

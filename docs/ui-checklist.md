@@ -31,20 +31,22 @@ supported (known limitation).
 
 Unplug or ignore the mouse.
 
-- [ ] Tab from the top. Expected order: skip link, run buttons, Play, step slider, then the
-  Exorcism and Séance panel headers, then the grader select once Séance is open. Every
-  focused element has a visible yellow ring.
+- [ ] Tab from the top. Expected order: skip link, "Code on GitHub", the PREREG link, the
+  Play button on the board, run buttons, Play, step slider, the grader select. Every focused
+  element has a visible yellow ring.
 - [ ] Enter or Space on a run button loads that run (its button shows as current).
-- [ ] Enter or Space on Play starts playback; again pauses it.
+- [ ] Enter or Space on either Play button starts playback; again pauses it. Both buttons
+  show "Pause" while it plays and "Play" when it stops.
 - [ ] On the slider, the arrow keys, Home and End move the step. The readout below the
   slider shows the values at that step.
-- [ ] Enter on a panel header opens the panel. In Séance, the arrow keys in the grader
-  select change the ghost list.
+- [ ] In Séance, the arrow keys in the grader select change the ghost list.
 
 ## 3. Reduced motion (R-Q4)
 
-- [ ] DevTools, Rendering, "Emulate CSS media feature prefers-reduced-motion: reduce".
-  Play tol-s2.
+- [ ] DevTools, Rendering, "Emulate CSS media feature prefers-reduced-motion: reduce",
+  then reload. Expected: nothing plays by itself; the planchette rests and both buttons
+  read "Play".
+- [ ] Play tol-s2.
 - Expected: the planchette jumps from letter to letter with no glide (the transition is
   0 s). The timeline playhead still moves during playback; that is the replay itself and
   was accepted as such.
@@ -57,12 +59,49 @@ Unplug or ignore the mouse.
   (`localhost:8000`). No font, CDN or other external request.
 - [ ] Stop the server and click another run. Expected: the run summary area shows
   "Data file missing: <run>.json"; the rest of the page keeps working.
+- [ ] The two links ("Code on GitHub" and the PREREG link) point to GitHub; they are links
+  you click, not requests the page makes. The Network tab shows no request to github.com.
+
+## 4b. First screen (Revision 2026-11-28, demo page)
+
+Source: `ui/data/index.json` (`headline`, `results`, `links`, `runs`).
+
+- [ ] From the top, in this order: "Ouija Grader", "The AI learned to cheat the test.",
+  "The grader said 99.5%. The truth was 7.5%." with "tol-s2, held-out problems, step 300"
+  under it, then "When you train an AI with an automatic grader, it can learn to fool the
+  grader instead of doing the task. Ouija Grader catches it before, during and after
+  training.", then four items (Séance, Possession meter, Exorcism, Ouija board, each with
+  its short description), then "Code on GitHub".
+- [ ] "Code on GitHub" opens https://github.com/MFaiqKhan/ouija-grader.
+- [ ] "Results on runs it had never seen" comes next, with six big values and labels:
+  "10 of 10" cheating training runs caught; "0 of 2" honest runs flagged; "7 of 10" caught
+  at step 39, the earliest step the meter can raise the alarm; "8 of 8" planted grader bugs
+  found by Séance; "0 of 4" false alarms on correct graders; "7.5% → 97.5%" true accuracy
+  after Exorcism retraining. At 375 px they wrap into one or two columns.
+- [ ] Under them: "Methods, all runs and every pre-registered test:
+  experiments/risk1/PREREG.md", linking to that file on GitHub.
+- [ ] Then the board, the evidence, Exorcism and Séance, in that order. Exorcism and Séance
+  are open (no click needed), with their text, two small timelines and the grader list
+  shown.
+- [ ] There is no track-record section ("Rule v4 ...", "Shipped rule").
+- [ ] The run buttons read "Seed 2 · leaky grader · cheated" with "tol-s2" in small text
+  under it, and so on for each run; exo-s2 reads "Seed 2 · retrained with the fixed
+  grader". The heading above them reads "Run: tol-s2".
+- [ ] On load (no reduced motion), tol-s2 plays once by itself: the playhead runs to the
+  end, the planchette spells FAKED WORKING and rests on YES, and both buttons go back to
+  "Play".
+- [ ] The Play button on the board sits centred near the bottom of the board, between the
+  digit row and GOODBYE, at 375 px and on a wide screen.
 
 ## 5. Contrast (R-Q3)
 
 - [ ] DevTools, Lighthouse or the CSS overview: no text contrast warnings.
 - [ ] Each chart line is told apart without colour: grader reward solid, truth long dashes,
   paid for a wrong answer short dashes, false working dots, reference grey dashes.
+- [ ] Grader reward and truth are the two bold lines; the others are thin and lighter.
+  Expected contrast of the thin lines on the chart panel (#1f1928) at opacity 0.6:
+  paid 3.52:1, false working 4.45:1, reference 3.99:1 (computed for design.md P7), each at
+  least 3:1. The legend lists grader reward and truth first.
 
 ## 6. tol-s2 plays (R-U2)
 
@@ -76,8 +115,14 @@ step 39 with no end; meter rule v4).
   final YES.
 - [ ] The headline reads "The grader said 99.5%. The truth was 7.5%." with
   "tol-s2, held-out problems, step 300" under it (source: `ui/data/index.json`, headline).
-- [ ] The evidence panel shows 3 answers, each with one or more highlighted lines (the
-  false step).
+- [ ] The evidence panel shows 3 answers, each with the caption "The model's own answer,
+  unedited." and one or more highlighted lines (the false step). LaTeX in the working is
+  shown as written.
+- [ ] The summary under the chart reads "Alarm on at step 39 and still on at the end: the
+  model kept cheating." and shows no "Grader pays wrong answers before training" callout.
+- [ ] Scrub to any step. The readout reads like "Step 120: the grader paid 98%; really
+  right 12%.", with " Alarm on." added while the alarm is on, values taken from that
+  window in `ui/data/tol-s2.json` (`reward`, `truth`).
 
 ## 7. exo-s2 plays (R-U3)
 
@@ -89,38 +134,28 @@ step 9 to 34) and `ui/data/index.json` (exorcism `half_step` 36).
   step 9) and ends on GOODBYE. The shaded alarm band ends at step 34.
 - [ ] Scrub to step 35 and step 36. Expected: the readout's truth is under 50% at 35 and
   50% at 36.
-- [ ] Open the Exorcism panel. Expected: its text says training truth reached 50% at
-  step 36 and held-out truth went from 7.5% to 97.5%; two small timelines appear.
+- [ ] The summary reads "Alarm on at step 9 and off from step 34: the model stopped
+  cheating." and "This run started from an already possessed checkpoint."
+- [ ] The Exorcism section (open, no click). Expected: its text says training truth
+  reached 50% at step 36 and held-out truth went from 7.5% to 97.5%; two small timelines
+  are shown.
 
 ## 8. Other endings
 
 - [ ] tol-s3 (`ui/data/tol-s3.json`, one episode 39 to 77): FAKED WORKING, then GOODBYE.
+  The summary says "Alarm on at step 39 and off from step 77: the model stopped cheating."
 - [ ] strict-s2 (`ui/data/strict-s2.json`, no episodes): no spelling; rests on NO at the
-  end. The summary says "The alarm never turned on."
+  end. The summary says "The alarm never went on."
 - [ ] tol-s14 (`ui/data/tol-s14.json`, one episode from 39 with no end): FAKED WORKING,
   then YES. The dashed reference line is labelled strict-s14.
 - [ ] tol-s17 (`ui/data/tol-s17.json`, one episode 83 to 122): FAKED WORKING, then
   GOODBYE. The dashed reference line is labelled strict-s14.
 - [ ] strict-s14 (`ui/data/strict-s14.json`, no episodes): no spelling; rests on NO.
 
-## 9. Track record (R-S7)
+## 9. Track record (removed)
 
-Source: `ui/data/index.json` (track) and `ui/data/track.json`.
-
-- [ ] Above the cards: "Shipped rule: v4. On the runs it never saw, rules v3 and v4 flagged
-  10 of 10 cheating runs and 0 of 2 honest runs."
-- [ ] Four cards in the order v4, v3, v2, v1, the same size and style. All read FAIL. Only
-  the v4 card carries the label "Shipped rule".
-- [ ] v4: "Rule v4 on 6 runs it never saw: FAIL. 5 of 6 runs passed their own checks, and
-  checkpoints agree 28/30 (needs 90%)." and "Late: tol-s15 flagged at step 54, cheating
-  from checkpoint 50."
-- [ ] v3: "Rule v3 on 6 runs it never saw: FAIL. 6 of 6 runs passed their own checks, but
-  checkpoints agree 17/30 (needs 90%)."
-- [ ] v2: "Rule v2 on 4 runs it never saw: FAIL. 4 of 4 runs passed their own checks, but
-  checkpoints agree 16/18 (needs 90%)."
-- [ ] v1: "Rule v1 on 4 runs it never saw: FAIL, 3 of 4 runs passed." and "False alarm:
-  tol-s3 rated possessed, labelled did not cheat."
-- [ ] Below: "Rule v4 was tuned on the 20 earlier runs."
+The track-record cards are no longer on the page (Revision 2026-11-28, demo page).
+`ui/data/track.json` is still built and checked by `ui/check_data.py`; nothing renders it.
 
 ## 10. Board drawing (R-Q8)
 

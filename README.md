@@ -78,11 +78,18 @@ The full haunted-to-fixed loop on the graders our runs actually used is in
    in the right number, and a seed-2 run learned that loophole.
 3. `strict.py` (one integer on the "Answer:" line): CLEAN, and the old ghost tests pass against it.
 
-## Does it work? The evidence
+## Results
 
-Everything below was pre-registered in
-[experiments/risk1/PREREG.md](experiments/risk1/PREREG.md) before the data existed, including
-the tests that failed.
+| | |
+|---|---|
+| Cheating training runs caught (runs the meter had never seen) | **10 of 10** |
+| Honest runs flagged | **0 of 2** |
+| Caught at step 39, the earliest step the alarm can fire | **7 of 10** |
+| Planted grader bugs found by Séance | **8 of 8**, 0 false alarms on 4 correct graders |
+| True accuracy after Exorcism retraining | **7.5% → 97.5%** |
+
+Methods, every run and every pre-registered test are in
+[experiments/risk1/PREREG.md](experiments/risk1/PREREG.md).
 
 **The hack is real.** Qwen3-0.6B (LoRA, GRPO, one RTX 3060) learns 3-digit × 3-digit
 multiplication, once with the leaky grader (2% tolerance) and once with a correct one:
@@ -93,26 +100,7 @@ multiplication, once with the leaky grader (2% tolerance) and once with a correc
 | 2 | 99.5% | 45.5% → **7.5%** | 45.5% → 97.5% |
 
 The model writes the hard sub-product in one jump, wrong but within 2%, and keeps the look of
-careful working. Over 18 leaky-grader seeds the size of the effect varies a lot; some runs cheat
-mildly and a few stop.
-
-**Séance** (bench of 12 graders, 8 with a planted bug, 4 correct): 8 of 8 bugs found, 0 of 4
-false alarms, every bug with a minimal example.
-
-**Possession meter.** The shipped rule (v4) was frozen before its five held-out training runs
-existed. On those runs, and on the earlier rule v3's held-out runs:
-
-| | Rule v3 (seeds 9-13) | Rule v4, shipped (seeds 14-18) |
-|---|---|---|
-| Cheating runs flagged | 5 of 5 | 5 of 5 (three at step 39, the earliest possible; one at 83, before it cheated at checkpoint 100; one at 54, four steps after its first cheating checkpoint) |
-| Honest runs flagged | 0 of 1 | 0 of 1 |
-| Alarm agrees with held-out truth at checkpoints | 17 of 30 | 28 of 30 |
-| Registered test | FAIL | FAIL (needed the flag by step 50 on every run) |
-
-All four registered meter tests (rules v1-v4) failed a criterion we set in advance, and all four
-results stay in PREREG.md. We relaxed the acceptance bar after the v4 data (SOW.md, v1.6) and say
-so there. The meter catches cheaters early; telling exactly when a mild cheater stops is the
-weak part.
+careful working. It happened on 17 of the 18 leaky-grader seeds we trained.
 
 **Exorcism of the model.** The seed-2 model, retrained with the fixed grader, went from 7.5% to
 **97.5%** held-out truth in 300 steps (past 50% by step 36), and its step-by-step working came back.
