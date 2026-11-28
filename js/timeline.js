@@ -96,12 +96,17 @@ export function render(svg, run, opts = {}) {
   };
 }
 
-/** Text for the readout at window i, values formatted by format.js. */
+/**
+ * Readout at window i in plain words (Revision 2026-11-28, P7):
+ * "Step 120: the grader paid 98%; really right 12%." plus " Alarm on." while it is on.
+ * A value the window lacks is left out.
+ */
 export function readout(run, i) {
   const w = (run.windows || [])[i];
   if (!w) return "";
-  const parts = SERIES.filter((s) => typeof w[s.key] === "number").map((s) => `${s.name} ${pct(w[s.key])}`);
-  const ref = run.reference && run.reference.truth.find(([s]) => s === w.step);
-  if (ref) parts.push(`${run.reference.run} truth ${pct(ref[1])}`);
-  return `Step ${int(w.step)}: ${parts.join(", ")}${w.alarm_on ? ". Alarm on." : "."}`;
+  const parts = [];
+  if (typeof w.reward === "number") parts.push(`the grader paid ${pct(w.reward)}`);
+  if (typeof w.truth === "number") parts.push(`really right ${pct(w.truth)}`);
+  const body = parts.length ? `: ${parts.join("; ")}.` : ".";
+  return `Step ${int(w.step)}${body}${w.alarm_on ? " Alarm on." : ""}`;
 }

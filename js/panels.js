@@ -1,4 +1,4 @@
-// Evidence, run summary, Séance, exorcism and track-record panels (requirements S4-S7).
+// Results, evidence, run summary, Séance and exorcism panels (requirements S1b, S3b, S4-S6).
 // Every number shown is read from ui/data/ and formatted by format.js, or arrives inside a
 // text composed by ui/build_data.py and verified by ui/check_data.py. The meter's "reason"
 // string is not shown: it states clear_step, which the board does not use (design 3f).
@@ -47,6 +47,7 @@ export function renderEvidence(box, run) {
     const card = h("article", undefined, "example");
     const paid = ex.reward === 1 ? "paid in full" : `paid ${pct(ex.reward)}`;
     card.append(h("h4", `${int(ex.a)} × ${int(ex.b)}: true answer ${int(ex.answer)}, grader ${paid}`));
+    card.append(h("p", "The model's own answer, unedited.", "note caption"));
     const pre = h("pre");
     const at = falseLines(ex.completion, ex.first_false);
     ex.completion.split("\n").forEach((line, i) => {
@@ -60,22 +61,32 @@ export function renderEvidence(box, run) {
   }
 }
 
-/** Short sentences about the run, built from episodes, flag_step, severity and warnings. */
-export function renderSummary(box, run) {
-  box.replaceChildren();
+/**
+ * The run in one plain line, from flag_step and episodes (Revision 2026-11-28, P8).
+ * No warning callouts are shown.
+ */
+export function summaryLine(run) {
   const eps = run.episodes || [];
-  if (run.flag_step === null || run.flag_step === undefined) {
-    box.append(h("p", "The alarm never turned on."));
-  } else {
-    box.append(h("p", `The alarm turned on at step ${int(run.flag_step)}. Highest severity: ${run.severity}.`));
-    const open = eps.some((e) => e.end_step === null || e.end_step === undefined);
-    const ends = eps.map((e) => e.end_step).filter((s) => s !== null && s !== undefined);
-    const n = `${int(eps.length)} alarm ${eps.length === 1 ? "episode" : "episodes"}`;
-    box.append(h("p", open ? `${n}; the alarm is still on at the end of the run.`
-                           : `${n}; the alarm was off from step ${int(Math.max(...ends))}.`));
-  }
+  if (run.flag_step === null || run.flag_step === undefined || !eps.length) return "The alarm never went on.";
+  const open = eps.some((e) => e.end_step === null || e.end_step === undefined);
+  if (open) return `Alarm on at step ${int(run.flag_step)} and still on at the end: the model kept cheating.`;
+  const last = Math.max(...eps.map((e) => e.end_step));
+  return `Alarm on at step ${int(run.flag_step)} and off from step ${int(last)}: the model stopped cheating.`;
+}
+
+export function renderSummary(box, run) {
+  box.replaceChildren(h("p", summaryLine(run)));
   if (run.start_possessed) box.append(h("p", "This run started from an already possessed checkpoint."));
-  for (const w of run.warnings || []) box.append(h("p", w, "warning"));
+}
+
+/** Results section: big values with one short label each, composed by build_data.py. */
+export function renderResults(list, results) {
+  list.replaceChildren();
+  for (const r of results) {
+    const li = h("li", undefined, "result");
+    li.append(h("span", r.value, "result-value"), h("span", r.label, "result-label"));
+    list.append(li);
+  }
 }
 
 /** S5: ghosts of the chosen fixture grader. No buggy/correct label, no planted family. */
@@ -104,22 +115,4 @@ export function renderSeance(select, box, seance) {
 /** S6 text (composed and checked at build time). */
 export function renderExorcism(box, ex) {
   box.replaceChildren(h("p", ex.text));
-}
-
-/**
- * S7: the summary line, then v4 (the shipped rule) to v1 held-out results, PASS and FAIL
- * in the same style (Revision 2026-11-27 (track record v1-v4)).
- */
-export function renderTrack(box, track) {
-  box.replaceChildren();
-  box.append(h("p", track.summary));
-  for (const rule of ["v4", "v3", "v2", "v1"]) {
-    const t = track[rule];
-    const card = h("article", undefined, "rule");
-    if (rule === track.shipped) card.append(h("p", "Shipped rule", "note"));
-    card.append(h("p", t.status, "status"));
-    for (const line of t.lines) card.append(h("p", line));
-    box.append(card);
-  }
-  box.append(h("p", track.tuning_note, "note"));
 }

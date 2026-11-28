@@ -66,12 +66,16 @@ button[aria-current="true"], button[aria-pressed="true"] { border-color: var(--l
 /* The chart viewBox matches its rendered width (timeline.js), so these are real pixels. */
 .axis, .flag-label { fill: var(--muted); font-size: 13px; }
 .band { fill: var(--band); }
-.line { fill: none; stroke-width: 2.2; stroke-linecap: round; }
+/* Grader reward and truth bold; the other lines thin and lighter (Revision 2026-11-28, P7).
+   At opacity 0.6 on the panel colour the thin lines keep 3.5:1 (paid) to 4.5:1 (false). */
+.line { fill: none; stroke-width: 1.5; stroke-linecap: round; opacity: 0.6; }
+.line.s-reward, .line.s-truth { stroke-width: 3.4; opacity: 1; }
 .s-reward { stroke: var(--reward); }
 .s-truth { stroke: var(--truth); stroke-dasharray: 9 4; }
 .s-paid { stroke: var(--paid); stroke-dasharray: 3 3; }
-.s-false { stroke: var(--false); stroke-dasharray: 1 4; stroke-width: 3; }
-.s-ref { stroke: var(--ref); stroke-dasharray: 6 6; stroke-width: 1.6; }
+.s-false { stroke: var(--false); stroke-dasharray: 1 4; }
+.line.s-false { stroke-width: 2; }
+.s-ref { stroke: var(--ref); stroke-dasharray: 6 6; }
 .dot { fill: var(--bg); stroke: var(--truth); stroke-width: 2.5; }
 .flag { stroke: var(--lit); stroke-width: 2; stroke-dasharray: 2 3; }
 .playhead { stroke: var(--text); stroke-width: 1.5; }
@@ -83,6 +87,8 @@ button[aria-current="true"], button[aria-pressed="true"] { border-color: var(--l
 .key.s-paid { border-color: var(--paid); border-top-style: dashed; }
 .key.s-false { border-color: var(--false); border-top-style: dotted; }
 .key.s-ref { border-color: var(--ref); border-top-style: dashed; }
+.key.s-reward, .key.s-truth { border-top-width: 4px; }
+.key.s-paid, .key.s-false, .key.s-ref { border-top-width: 2px; opacity: 0.6; }
 .key.dot-key { width: 12px; height: 12px; border: 2.5px solid var(--truth); border-radius: 50%; }
 .key.band-key { height: 12px; border: 0; background: var(--band); }
 
@@ -90,10 +96,25 @@ button[aria-current="true"], button[aria-pressed="true"] { border-color: var(--l
 .example, .ghost, .rule { background: var(--panel); border-radius: 8px; padding: 12px; margin: 0 0 12px; }
 pre { white-space: pre-wrap; overflow-wrap: anywhere; margin: 0; font: 0.9rem/1.45 ui-monospace, Menlo, Consolas, monospace; }
 mark { background: var(--paid); color: #15111c; padding: 0 2px; }
-.status { font-weight: 700; font-size: 1.1rem; margin: 0 0 0.3rem; }
-details { margin-top: 1.4rem; }
-summary { cursor: pointer; }
-summary h2 { display: inline; }
+.caption { margin: 0 0 0.4rem; }
+/* Demo page header and results (Revision 2026-11-28, P2, P3) */
+.intro { font-size: 1.05rem; margin: 0.8rem 0 0.6rem; }
+.parts { list-style: none; padding: 0; margin: 0 0 0.6rem; display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 8px; }
+.parts li { background: var(--panel); border-radius: 8px; padding: 8px 10px; }
+.parts strong { display: block; color: var(--lit); }
+.code-link { font-weight: 600; }
+.results { list-style: none; padding: 0; margin: 0 0 0.6rem; display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; }
+.result { background: var(--panel); border-radius: 8px; padding: 12px; }
+.result-value { display: block; font-size: 1.9rem; font-weight: 700; line-height: 1.15; }
+.result-label { display: block; color: var(--muted); font-size: 0.95rem; }
+/* Board Play button, overlaid between the digit row and GOODBYE (P5). */
+.board-wrap { position: relative; }
+.board-play { position: absolute; left: 50%; top: 85.5%; transform: translate(-50%, -50%);
+  background: var(--panel); border-color: var(--lit); font-weight: 700; padding: 4px 16px; }
+.run-id { display: block; color: var(--muted); font-size: 0.8rem; }
+h3 { font-size: 1.1rem; margin: 1rem 0 0.4rem; }
 footer { color: var(--muted); font-size: 0.9rem; margin-top: 2rem; }
 
 @media (prefers-reduced-motion: reduce) {

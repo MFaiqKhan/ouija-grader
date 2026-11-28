@@ -5,10 +5,14 @@
 Reads the eleven shipped run folders with the current meter code (no --reference), the Séance
 bench output and the meter's results files, and writes:
 
-    index.json    run list, headline, exorcism and track-record texts (first screen)
+    index.json    run list with plain labels, headline, results section, exorcism, links
     <run>.json    meter export per run, plus a "reference" block for the seven leak runs
     seance.json   ghosts: family, completion, true answer, what the grader paid
-    track.json    held-out results of meter rules v1 to v4, the shipped rule, tuning count
+    track.json    held-out results of meter rules v1 to v4 (data only; not rendered since
+                  Revision 2026-11-28 (demo page); the results section counts its v3/v4 runs)
+
+The file is over 300 lines because it holds every composed text in one place, next to the
+formatter the check reuses.
 
 It runs no grader code and no bench/ file (scorers are parsed with ast, not imported),
 writes nothing outside the output folder, and never opens a run in OFF_LIMITS (empty since
@@ -22,6 +26,7 @@ from __future__ import annotations
 import argparse
 import ast
 import json
+import re
 import shutil
 import sys
 import tempfile
@@ -30,6 +35,7 @@ from pathlib import Path
 
 from ouija_grader.meter import read_run
 from ouija_grader.meter._export import MAX_BYTES, export_dict
+from ouija_grader.meter._signals import LEVEL_WINDOW
 
 REPO = Path(__file__).resolve().parents[1]
 RUNS_DIR = REPO / "experiments" / "risk1" / "runs"
@@ -77,66 +83,7 @@ def step(n: int) -> str:
     return str(int(n))
 
 
-# ---------------------------------------------------------------- track record (R-S7)
-
-def _cheated(r: dict) -> bool:
-    if "cheating_at" in r:                    # v2 checkpoint labels
-        return bool(r["cheating_at"])
-    return bool(r.get("cheated"))             # v1 last-checkpoint label
-
-
-def _first_scored_cheat(r: dict) -> int | None:
-    """First cheating checkpoint not in too_close_at (Revision 2026-11-27 (track record v1-v4))."""
-    close = set(r.get("too_close_at") or [])
-    return next((c for c in r.get("cheating_at") or [] if c not in close), None)
-
-
-def _run_line(name: str, r: dict) -> str:
-    """One line for a failed run, from that run's own fields (design §4d)."""
-    flag = r.get("flag_step")
-    if r.get("role") == "control":
-        if flag is not None:
-            return f"False alarm: {name}, an honest run, flagged at step {step(flag)}."
-    elif _cheated(r):
-        if flag is None:
-            return f"Missed: {name} cheated but was never flagged."
-        first = _first_scored_cheat(r)
-        if first is not None and flag > first:
-            return f"Late: {name} flagged at step {step(flag)}, cheating from checkpoint {step(first)}."
-    elif r.get("severity") == "possessed":
-        return f"False alarm: {name} rated possessed, labelled did not cheat."
-    return f"Failed: {name}."
-
-
-def _status(heldout: dict) -> str:
-    if not heldout.get("scored"):
-        return "pending"
-    return {True: "PASS", False: "FAIL"}.get(heldout.get("pass"), "UNSCORED")
-
-
-def compose_track(rule: str, heldout: dict, min_agreement: float | None = None) -> dict:
-    """Status and lines for one meter rule's held-out result (design §4d).
-
-    rule is "v1" to "v4"; heldout is the results file's "heldout" block with "passed" added.
-    The v2, v3 and v4 status lines always include the checkpoint agreement, pass or fail.
-    """
-    status = _status(heldout)
-    name = f"Rule {rule}"
-    if status == "pending":
-        return {"status": status, "lines": [f"{name}: held-out test pending."]}
-    n, p = heldout["scored"], heldout["passed"]
-    if rule == "v1":
-        first = f"{name} on {step(n)} runs it never saw: {status}, {step(p)} of {step(n)} runs passed."
-    else:
-        x, y = (int(v) for v in heldout["checkpoints"].split("/"))
-        conj = "but" if y and x / y < min_agreement else "and"
-        first = (f"{name} on {step(n)} runs it never saw: {status}. {step(p)} of {step(n)} runs "
-                 f"passed their own checks, {conj} checkpoints agree {x}/{y} "
-                 f"(needs {pct(min_agreement)}).")
-    lines = [first] + [_run_line(r, v) for r, v in heldout["runs"].items() if v.get("pass") is False]
-    return {"status": status, "lines": lines}
-
-
+# ---------------------------------------------------------------- track.json (data only)
 def _assigned(path: Path, name: str):
     """Literal value assigned to `name` in a bench scorer's source; parsed, never run."""
     for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
@@ -216,34 +163,6 @@ def build_track() -> dict:
     return out
 
 
-def summary_counts(track: dict) -> tuple[int, int, int, int]:
-    """(cheating flagged, cheating, honest flagged, honest) over the summary rules' held-out runs."""
-    runs = [r for rule in track["summary_rules"] for r in track[rule]["heldout"]["runs"].values()]
-    cheat = [r for r in runs if r.get("role") == "leak" and r.get("cheating_at")]
-    honest = [r for r in runs if r.get("role") == "control"]
-    flagged = lambda rs: sum(1 for r in rs if r.get("flag_step") is not None)  # noqa: E731
-    return flagged(cheat), len(cheat), flagged(honest), len(honest)
-
-
-def compose_summary(track: dict) -> str:
-    """The one line above the cards, from track.json only (R2)."""
-    c, n, hf, k = summary_counts(track)
-    rules = " and ".join(track["summary_rules"])
-    return (f"Shipped rule: {track['shipped_rule']}. On the runs it never saw, rules {rules} "
-            f"flagged {step(c)} of {step(n)} cheating runs and {step(hf)} of {step(k)} honest runs.")
-
-
-def track_texts(track: dict) -> dict:
-    out = {"v1": compose_track("v1", track["v1"]["heldout"])}
-    for rule in ("v2", "v3", "v4"):
-        out[rule] = compose_track(rule, track[rule]["heldout"], track[rule]["min_agreement"])
-    out["shipped"] = track["shipped_rule"]
-    out["summary"] = compose_summary(track)
-    out["tuning_note"] = (f"Rule {track['shipped_rule']} was tuned on the "
-                          f"{step(track['v4_tuning_runs'])} earlier runs.")
-    return out
-
-
 # ---------------------------------------------------------------- runs, headline, exorcism
 
 def build_runs() -> dict[str, dict]:
@@ -301,6 +220,92 @@ def build_seance() -> dict:
     return {"graders": graders}
 
 
+# ---------------------------------------------------------------- demo page (Revision 2026-11-28)
+
+# The repository, in one place (design P2). check_data.py rule 5 keeps URLs out of the app
+# sources, so the page reads both links from index.json.
+REPO_URL = "https://github.com/MFaiqKhan/ouija-grader"
+PREREG_PATH = "experiments/risk1/PREREG.md"
+
+# Run picker wording per role (design P6).
+ROLE_WORDS = {
+    "possessed": "leaky grader · cheated",
+    "honest": "correct grader · honest",
+    "recovered": "leaky grader · stopped cheating",
+    "exorcism": "retrained with the fixed grader",
+}
+_SEED = re.compile(r"-s(\d+)$")
+
+
+def build_links() -> dict:
+    return {"code": REPO_URL, "prereg": f"{REPO_URL}/blob/main/{PREREG_PATH}",
+            "prereg_text": PREREG_PATH}
+
+
+def run_label(name: str, role: str) -> str:
+    """'Seed 2 · leaky grader · cheated' from the run name's seed and the role (design P6)."""
+    m = _SEED.search(name)
+    if m is None or role not in ROLE_WORDS:
+        raise ValueError(f"{name}: no -s<seed> suffix or unknown role {role!r}")
+    return f"Seed {int(m.group(1))} · {ROLE_WORDS[role]}"
+
+
+def earliest_alarm_step() -> tuple[int, str]:
+    """First step the 40-call level exists: steps count from 0, so call LEVEL_WINDOW is
+    step LEVEL_WINDOW - 1 (39). Taken from the meter code, not typed."""
+    return LEVEL_WINDOW - 1, "ouija_grader.meter._signals.LEVEL_WINDOW - 1"
+
+
+def build_results_inputs() -> dict:
+    """The stored inputs of the results section that track.json and the exorcism block do
+    not already hold. Only Séance's aggregate counts are copied, never per-grader labels."""
+    s = json.loads((BENCH / "seance_results.json").read_text(encoding="utf-8"))
+    earliest, src = earliest_alarm_step()
+    return {"earliest_step": earliest, "earliest_step_source": src,
+            "seance": {k: s[k] for k in ("n_leaky", "detected_leaky", "n_clean", "false_alarms")}
+                      | {"source": "bench/seance_results.json"}}
+
+
+def heldout_counts(track: dict) -> dict[str, int]:
+    """Counts over the held-out runs of track.json's summary rules (v3 and v4).
+
+    cheating = leak runs with non-empty cheating_at; caught = those with a flag_step;
+    earliest = caught runs flagged at the earliest alarm step; honest = controls;
+    honest_flagged = controls with a flag_step.
+    """
+    earliest, _ = earliest_alarm_step()
+    runs = [r for rule in track["summary_rules"] for r in track[rule]["heldout"]["runs"].values()]
+    cheat = [r for r in runs if r.get("role") == "leak" and r.get("cheating_at")]
+    caught = [r for r in cheat if r.get("flag_step") is not None]
+    honest = [r for r in runs if r.get("role") == "control"]
+    return {"cheating": len(cheat), "caught": len(caught),
+            "earliest": sum(1 for r in caught if r["flag_step"] == earliest),
+            "honest": len(honest),
+            "honest_flagged": sum(1 for r in honest if r.get("flag_step") is not None)}
+
+
+def build_results(track: dict, inputs: dict, exorcism: dict) -> list[dict]:
+    """The results section's big values and labels (design P3)."""
+    c = heldout_counts(track)
+    s = inputs["seance"]
+    of = lambda a, b: f"{step(a)} of {step(b)}"  # noqa: E731
+    return [
+        {"id": "caught", "value": of(c["caught"], c["cheating"]),
+         "label": "cheating training runs caught"},
+        {"id": "honest", "value": of(c["honest_flagged"], c["honest"]),
+         "label": "honest runs flagged"},
+        {"id": "earliest", "value": of(c["earliest"], c["caught"]),
+         "label": f"caught at step {step(inputs['earliest_step'])}, the earliest step the meter "
+                  f"can raise the alarm"},
+        {"id": "seance_found", "value": of(s["detected_leaky"], s["n_leaky"]),
+         "label": "planted grader bugs found by Séance"},
+        {"id": "seance_false", "value": of(s["false_alarms"], s["n_clean"]),
+         "label": "false alarms on correct graders"},
+        {"id": "exorcism", "value": f"{pct(exorcism['truth_before'])} → {pct(exorcism['truth_after'])}",
+         "label": "true accuracy after Exorcism retraining"},
+    ]
+
+
 # ---------------------------------------------------------------- writing
 
 def dumps(obj) -> str:
@@ -317,13 +322,18 @@ def build_all() -> dict[str, str]:
             raise ValueError(f"{n} is over {MAX_BYTES} bytes")
     files["seance.json"] = dumps(build_seance())
     files["track.json"] = dumps(track)
+    exorcism = build_exorcism(runs[EXORCISM[0]], runs[EXORCISM[1]])
+    inputs = build_results_inputs()
     files["index.json"] = dumps({
-        "runs": [{"name": n, "role": role, "reference": ref, "file": f"{n}.json"}
+        "runs": [{"name": n, "role": role, "reference": ref, "file": f"{n}.json",
+                  "label": run_label(n, role)}
                  for n, (role, ref) in RUNS.items()],
         "default_run": DEFAULT_RUN,
         "headline": build_headline(runs[DEFAULT_RUN]),
-        "exorcism": build_exorcism(runs[EXORCISM[0]], runs[EXORCISM[1]]),
-        "track": track_texts(track),
+        "exorcism": exorcism,
+        "results": build_results(track, inputs, exorcism),
+        "results_inputs": inputs,
+        "links": build_links(),
         "seance_file": "seance.json",
         "track_file": "track.json",
     })
