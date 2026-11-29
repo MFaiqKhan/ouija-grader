@@ -67,8 +67,8 @@ Unplug or ignore the mouse.
 Source: `ui/data/index.json` (`headline`, `results`, `links`, `runs`).
 
 - [ ] From the top, in this order: "Ouija Grader", "The AI learned to cheat the test.",
-  "The grader said 99.5%. The truth was 7.5%." with "tol-s2, held-out problems, step 300"
-  under it, then "When you train an AI with an automatic grader, it can learn to fool the
+  "The grader said 99.5%. The truth was 7.5%." with "Seed 2, on problems it never trained
+  on, end of training" under it, then "When you train an AI with an automatic grader, it can learn to fool the
   grader instead of doing the task. Ouija Grader catches it before, during and after
   training.", then four items (Séance, Possession meter, Exorcism, Ouija board, each with
   its short description), then "Code on GitHub".
@@ -77,7 +77,10 @@ Source: `ui/data/index.json` (`headline`, `results`, `links`, `runs`).
   "10 of 10" cheating training runs caught; "0 of 2" honest runs flagged; "7 of 10" caught
   at step 39, the earliest step the meter can raise the alarm; "8 of 8" planted grader bugs
   found by Séance; "0 of 4" false alarms on correct graders; "7.5% → 97.5%" true accuracy
-  after Exorcism retraining. At 375 px they wrap into one or two columns.
+  after Exorcism retraining. On a wide screen the six tiles are 3 columns by 2 full rows;
+  at 600 px and below (try 375 px) they are 2 columns by 3 full rows, with no empty cell.
+- [ ] The browser tab shows the planchette icon (cream body, yellow outline, round window).
+  The Network tab shows no request for a favicon file.
 - [ ] Under them: "Methods, all runs and every pre-registered test:
   experiments/risk1/PREREG.md", linking to that file on GitHub.
 - [ ] Then the board, the evidence, Exorcism and Séance, in that order. Exorcism and Séance
@@ -114,7 +117,9 @@ step 39 with no end; meter rule v4).
   lit letter is readable through the planchette's window at every step, including the
   final YES.
 - [ ] The headline reads "The grader said 99.5%. The truth was 7.5%." with
-  "tol-s2, held-out problems, step 300" under it (source: `ui/data/index.json`, headline).
+  "Seed 2, on problems it never trained on, end of training" under it (source:
+  `ui/data/index.json`, headline: `seed` 2, replay `step` 300 after the last training
+  window, `last_window` 299).
 - [ ] The evidence panel shows 3 answers, each with the caption "The model's own answer,
   unedited." and one or more highlighted lines (the false step). LaTeX in the working is
   shown as written.

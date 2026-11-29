@@ -187,7 +187,7 @@ async function main() {
   }
   state.index = index;
   $("headline-text").textContent = index.headline.text;
-  $("headline-source").textContent = `${index.headline.run}, ${index.headline.source}`;
+  $("headline-source").textContent = index.headline.source;
   setLink($("code-link"), index.links.code);
   setLink($("prereg-link"), index.links.prereg, index.links.prereg_text);
   panels.renderResults($("results-list"), index.results);

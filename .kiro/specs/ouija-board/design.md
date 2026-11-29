@@ -618,3 +618,19 @@ The check recomposes every label.
   with no negative tabindex and is wired to `play`, and `shouldAutoplay` (run with Node when
   it is installed, skipped otherwise) is false under reduced motion and true without it.
 - `docs/ui-checklist.md` is updated.
+
+### P10. Polish (owner, 2026-11-28; no data or number changes)
+
+- **Results grid:** 3 equal columns, 2 at widths up to 600 px, so the six tiles always form
+  full rows.
+- **Headline subline:** `headline.source` becomes "Seed N, on problems it never trained on,
+  end of training", composed in `build_headline()`. N is the seed in the default run's name
+  (stored as `headline.seed`). "end of training" is written only when the last replay step
+  is at or after the last training window (stored as `headline.step` and
+  `headline.last_window`, 300 and 299 for tol-s2); otherwise the build stops. The page shows
+  `headline.source` alone. `check_data.py` checks the seed against the run name and the
+  end-of-training condition with its own code, and the seed is the only number token allowed
+  in the subline.
+- **Favicon:** an inline SVG data URI in `index.html` with the board's planchette outline;
+  no file is fetched. Check 5 allows exactly one URL-shaped string, the SVG namespace
+  `http://www.w3.org/2000/svg` that the data URI needs; any other URL still fails.

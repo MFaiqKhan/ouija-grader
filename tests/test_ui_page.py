@@ -84,6 +84,23 @@ def test_header_texts():
         assert item in text
 
 
+def test_inline_svg_favicon():
+    m = re.search(r'<link rel="icon" type="image/svg\+xml" href="(data:image/svg\+xml,[^"]+)">', HTML)
+    assert m, "no inline SVG favicon"
+    from urllib.parse import unquote
+    svg = unquote(m.group(1).split(",", 1)[1])
+    assert svg.startswith("<svg xmlns='http://www.w3.org/2000/svg'") and svg.endswith("</svg>")
+    assert "M0 -40 C34 -40 48 -8 44 20" in svg          # the board's planchette outline
+    assert 'href="http' not in HTML and "favicon.ico" not in HTML
+
+
+def test_results_grid_three_columns_then_two():
+    css = (UI / "css" / "board.css").read_text(encoding="utf-8")
+    assert re.search(r"\.results \{[^}]*grid-template-columns: repeat\(3, minmax\(0, 1fr\)\)", css)
+    assert re.search(r"@media \(max-width: 600px\) \{\s*\.results \{ grid-template-columns: "
+                     r"repeat\(2, minmax\(0, 1fr\)\); \}", css)
+
+
 def test_header_order():
     """kicker, h1, headline, sentence, four items, code link."""
     marks = ['class="kicker"', "<h1>", 'id="headline-text"', 'class="intro"', 'class="parts"',

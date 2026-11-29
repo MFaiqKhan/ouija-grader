@@ -49,6 +49,7 @@ EX_KEYS = {"step", "a", "b", "answer", "completion", "reward", "first_false"}
 # JS files may use only these. "-1" is the literal 1 after a minus sign.
 LAYOUT_JS = "layout.js"
 JS_ALLOWED = {"0", "1", "2", "0.5"}
+SVG_NS = "http://www.w3.org/2000/svg"
 JS_NUMBER = re.compile(r"(?<![\w.$#])\d+(?:\.\d+)?(?:[eE][+-]?\d+)?")
 
 
@@ -126,7 +127,15 @@ def check_texts(index: dict, runs: dict, track: dict, e: Errors) -> None:
     hl, want = index.get("headline", {}), build_headline(runs[DEFAULT_RUN])
     e.need(hl == want, f"headline differs from the recomputed one: {hl} != {want}")
     check_numbers("headline", hl.get("text", "") + " " + hl.get("source", ""),
-                  allowed_tokens([hl.get("reward"), hl.get("truth"), hl.get("step")]), e)
+                  allowed_tokens([hl.get("reward"), hl.get("truth"), hl.get("seed")]), e)
+    # The subline's seed and "end of training", checked with this file's own reading.
+    name = runs[DEFAULT_RUN].get("run_name", "")
+    e.need(hl.get("seed") is not None and name.endswith(f"-s{hl.get('seed')}"),
+           f"headline seed {hl.get('seed')} is not the seed of {name}")
+    last = max((w["step"] for w in runs[DEFAULT_RUN].get("windows", [])), default=None)
+    e.need("end of training" not in hl.get("source", "") or
+           (last is not None and isinstance(hl.get("step"), int) and hl["step"] >= last),
+           f"headline says 'end of training' but its replay step {hl.get('step')} < last window {last}")
     ex, want = index.get("exorcism", {}), build_exorcism(runs[EXORCISM[0]], runs[EXORCISM[1]])
     e.need(ex == want, f"exorcism differs from the recomputed one: {ex} != {want}")
     check_numbers("exorcism", ex.get("text", ""),
@@ -234,7 +243,9 @@ def check_sources(ui: Path, e: Errors) -> None:
         raw = p.read_text(encoding="utf-8")
         text = _strip_comments(raw, p.suffix)
         rel = p.relative_to(ui)
-        e.need(not re.search(r"https?://", text), f"{rel}: contains an http(s) URL")
+        # The SVG namespace (needed by the inline favicon's data URI) is a name, not a
+        # request; it is the only URL-shaped string allowed.
+        e.need(not re.search(r"https?://", text.replace(SVG_NS, "")), f"{rel}: contains an http(s) URL")
         if p.suffix == ".html":
             digits = re.findall(r"\S*\d\S*", _html_text(text))
             e.need(not digits, f"{rel}: digits in visible text {digits[:5]}")

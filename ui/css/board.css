@@ -104,8 +104,13 @@ mark { background: var(--paid); color: #15111c; padding: 0 2px; }
 .parts li { background: var(--panel); border-radius: 8px; padding: 8px 10px; }
 .parts strong { display: block; color: var(--lit); }
 .code-link { font-weight: 600; }
+/* Six tiles in full rows: 3 columns on desktop, 2 on a phone (P10). */
 .results { list-style: none; padding: 0; margin: 0 0 0.6rem; display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; }
+  grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+@media (max-width: 600px) {
+  .results { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .result-value { font-size: 1.5rem; }
+}
 .result { background: var(--panel); border-radius: 8px; padding: 12px; }
 .result-value { display: block; font-size: 1.9rem; font-weight: 700; line-height: 1.15; }
 .result-label { display: block; color: var(--muted); font-size: 0.95rem; }

@@ -50,6 +50,15 @@ def test_digit_in_html_text_fails(tmp_path):
     assert any("digits in visible text" in e for e in errors)
 
 
+def test_svg_namespace_is_the_only_allowed_url(tmp_path):
+    """The inline favicon needs xmlns='http://www.w3.org/2000/svg'; any other URL fails."""
+    icon = ("<link rel=\"icon\" href=\"data:image/svg+xml,%3Csvg "
+            "xmlns='http://www.w3.org/2000/svg'%3E%3C/svg%3E\">")
+    assert scan(tmp_path / "ok", {"index.html": icon + GOOD_HTML}) == []
+    bad = icon + '<link rel="icon" href="https://example.org/x.svg">'
+    assert any("URL" in e for e in scan(tmp_path / "bad", {"index.html": bad}))
+
+
 def test_url_and_clear_step_fail(tmp_path):
     errors = scan(tmp_path, {"js/data.js": 'fetch("https://cdn.example/x"); r.clear_step;'})
     assert any("URL" in e for e in errors) and any("clear_step" in e for e in errors)

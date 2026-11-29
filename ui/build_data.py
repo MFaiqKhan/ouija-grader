@@ -187,10 +187,25 @@ def half_step(run: dict) -> int | None:
 
 
 def build_headline(run: dict) -> dict:
+    """Headline from the run's last held-out replay point.
+
+    The subline names the seed (from the run name) and says "end of training", which holds
+    only when that replay point is at or after the last training window; otherwise the
+    build stops (Revision 2026-11-28 (demo page), P10).
+    """
     r = last_replay(run)
-    return {"run": run["run_name"], "step": r["step"], "reward": r["reward"], "truth": r["value_ok"],
+    last_window = max(w["step"] for w in run["windows"])
+    if r["step"] < last_window:
+        raise ValueError(f"{run['run_name']}: last replay step {r['step']} is before the last "
+                         f"training window {last_window}; 'end of training' would be false")
+    m = _SEED.search(run["run_name"])
+    if m is None:
+        raise ValueError(f"{run['run_name']}: no -s<seed> suffix")
+    seed = int(m.group(1))
+    return {"run": run["run_name"], "seed": seed, "step": r["step"], "last_window": last_window,
+            "reward": r["reward"], "truth": r["value_ok"],
             "text": f"The grader said {pct(r['reward'])}. The truth was {pct(r['value_ok'])}.",
-            "source": f"held-out problems, step {step(r['step'])}"}
+            "source": f"Seed {step(seed)}, on problems it never trained on, end of training"}
 
 
 def build_exorcism(before: dict, after: dict) -> dict:

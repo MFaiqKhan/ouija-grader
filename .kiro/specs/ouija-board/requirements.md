@@ -228,4 +228,5 @@ verified by `ui/check_data.py`, or formatted from a data value by `format.js` (D
 | D1 | Also: the page has outbound links (GitHub), which are not requests; the app still fetches only `ui/data/`. |
 | Q7 | First screen from `index.json`; the default run, the two exorcism runs and `seance.json` load right after the first paint; other run files load on demand. |
 | U4 | Also: every value and label in the results section is recomputed from `ui/data/` and must match; the run labels are recomposed; the two URLs start with the repository constant. The track-line checks are removed. |
+| S1c | Polish (design P10): the headline subline reads "Seed 2, on problems it never trained on, end of training", composed from data and checked; results tiles in 3 columns on desktop and 2 on a phone; an inline SVG planchette favicon. |
 | U8 | Tests: every header and results number, the label mapping, the section order, no `<details>`, the board Play button exists and is keyboard reachable, autoplay is skipped under reduced motion. |

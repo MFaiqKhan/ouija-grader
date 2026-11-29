@@ -49,7 +49,26 @@ def test_every_results_number_on_the_real_files(data):
 
 
 def test_headline_is_unchanged(data):
-    assert _index(data)["headline"]["text"] == "The grader said 99.5%. The truth was 7.5%."
+    hl = _index(data)["headline"]
+    assert hl["text"] == "The grader said 99.5%. The truth was 7.5%."
+    assert hl["source"] == "Seed 2, on problems it never trained on, end of training"
+    assert (hl["seed"], hl["step"], hl["last_window"]) == (2, 300, 299)
+
+
+def test_headline_end_of_training_must_be_true():
+    run = {"run_name": "tol-s2", "windows": [{"step": 299}],
+           "replay_points": [{"step": 250, "reward": 0.9, "value_ok": 0.1}]}
+    with pytest.raises(ValueError, match="end of training"):
+        build_data.build_headline(run)
+
+
+def test_check_catches_a_changed_headline_seed(data, tmp_path):
+    bad_dir = _copy(data, tmp_path / "data")
+    idx = _index(bad_dir)
+    idx["headline"]["source"] = "Seed 3, on problems it never trained on, end of training"
+    (bad_dir / "index.json").write_text(json.dumps(idx), encoding="utf-8")
+    errors = check_data.check(bad_dir)
+    assert any("'3'" in e for e in errors) and any("headline differs" in e for e in errors)
 
 
 def test_results_inputs_name_their_sources(data):

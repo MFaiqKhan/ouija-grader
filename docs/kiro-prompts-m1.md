@@ -915,8 +915,8 @@ numbers of its own.
    Runs the meter (ouija_grader's Python API or `ouija-grader meter --json`) on each folder,
    compares with the last state saved in FILE (default RUN_DIR/.medium-state.json), saves the new
    state and prints exactly one line per run:
-   - alarm turned on:  `POSSESSED <run>: since step S, the grader paid P% of the last 40 answers
-     without earning it. Example: A × B = shown (true T), paid in full.` (example = one of the
+   - alarm turned on:  `POSSESSED <run>: since step S, the grader paid P% of answers without them
+     being earned, averaged over the last 40 reward calls (the meter's own level, same rounding). Example: A × B = shown (true T), paid in full.` (example = one of the
      meter's own examples, verbatim numbers)
    - alarm turned off: `RELEASED <run>: alarm off at step S; the model stopped cheating.`
    - no change:        `quiet <run>: step S, alarm on|off.`
@@ -939,8 +939,8 @@ numbers of its own.
 
 5. README.md: what Medium is (two lines), install, the Crew setup (install Kiro Crew, connect
    Telegram, create the bot from bot/goal.md, add the schedule, set up the dashboard, export the
-   .kirobot into bot/), a 5-minute demo (haunt.py replays seed 2 at 2 steps per 10 s while Medium
-   watches), and the link to Ouija Grader (https://github.com/MFaiqKhan/ouija-grader). MIT
+   .kirobot into bot/), a demo of about 2 minutes (haunt.py replays seed 2 at 5 steps per 10 s, so the alarm
+   at step 39 arrives after about 80 s, while Medium checks every minute), and the link to Ouija Grader (https://github.com/MFaiqKhan/ouija-grader). MIT
    LICENSE, holder MFaiqKhan.
 
 Steering: add .kiro/steering/ with product.md and a rules doc (../ouija read-only; no numbers of
