@@ -888,6 +888,68 @@ the composed header and results texts exactly, and every file you changed.
 
 ---
 
+## P14 (2026-11-29): Medium, the Crew bot's toolkit (NEW workspace, separate repo)
+
+Open a NEW Kiro window on the empty folder `/mnt/samsung_old/Github/RNH-THESISWORK/ouija-medium`
+(not inside `ouija/`), run `git init` there, and send this as a Spec session:
+
+```
+We are building "Medium", the toolkit a Kiro Crew bot of the same name uses to watch reinforcement
+learning runs and tell its owner, in chat, the moment the model starts cheating the grader. It is
+the companion of Ouija Grader (the sibling folder ../ouija, read-only for you: never edit anything
+there). Write a spec first (.kiro/specs/medium/: requirements, design, tasks), then build it.
+
+The bot's logic lives in two small Python CLIs so it is deterministic and cheap; the Crew bot only
+runs them on a schedule and relays what they print. All judgement comes from ouija-grader's meter
+(installed with `pip install -e ../ouija`, or from GitHub later). Medium never adds thresholds or
+numbers of its own.
+
+1. `medium/haunt.py SRC_RUN DEST [--steps-per-tick N] [--tick SECONDS] [--until STEP]`
+   Replays a recorded run as if it were training live, for demos without a GPU. Copies
+   config.json, then appends completions.jsonl and metrics.jsonl rows step by step (all rows of a
+   step together), N steps every SECONDS. Writes DEST/haunt.json {source, step, done}. Never
+   writes inside SRC_RUN or anywhere under ../ouija; refuses DEST inside ../ouija. `--once`
+   appends one tick and exits (for tests and for a Crew cron that advances the replay).
+
+2. `medium/seer.py check RUN_DIR [RUN_DIR ...] [--state FILE]`
+   Runs the meter (ouija_grader's Python API or `ouija-grader meter --json`) on each folder,
+   compares with the last state saved in FILE (default RUN_DIR/.medium-state.json), saves the new
+   state and prints exactly one line per run:
+   - alarm turned on:  `POSSESSED <run>: since step S, the grader paid P% of the last 40 answers
+     without earning it. Example: A × B = shown (true T), paid in full.` (example = one of the
+     meter's own examples, verbatim numbers)
+   - alarm turned off: `RELEASED <run>: alarm off at step S; the model stopped cheating.`
+   - no change:        `quiet <run>: step S, alarm on|off.`
+   Exit code 0 if nothing changed, 10 if any run turned on or off (so a scheduler can tell).
+   `seer.py status RUN_DIR... --markdown` prints a table (run, last step, alarm, since, paid share,
+   truth share if value_ok is present) for the bot's dashboard.
+
+3. `bot/` : `goal.md` (the goal text the owner pastes into Crew when creating the bot: who Medium
+   is, which folders to watch, run `python medium/seer.py check ...` every schedule tick, relay
+   POSSESSED/RELEASED lines word for word plus one plain sentence, stay silent on quiet lines,
+   keep the dashboard from `seer.py status --markdown`, answer "how is my run?" by running
+   status), `schedule.md` (the schedule to create in Crew and why), and an empty place for the
+   exported `Medium.kirobot`, which the owner exports from Crew (never write that file yourself).
+
+4. Tests (pytest, offline, fast) built from truncated COPIES of recorded runs in ../ouija
+   (copy into tmp_path, never edit the source): tol-s2 up to step 60 gives POSSESSED with since
+   step 39 and exit 10, a second check gives quiet and exit 0; strict-s2 whole run stays quiet;
+   tol-s3 replayed to the end gives POSSESSED then RELEASED; haunt --once advances exactly one
+   tick; haunt refuses a DEST inside ../ouija. Every number in a message must equal the meter's.
+
+5. README.md: what Medium is (two lines), install, the Crew setup (install Kiro Crew, connect
+   Telegram, create the bot from bot/goal.md, add the schedule, set up the dashboard, export the
+   .kirobot into bot/), a 5-minute demo (haunt.py replays seed 2 at 2 steps per 10 s while Medium
+   watches), and the link to Ouija Grader (https://github.com/MFaiqKhan/ouija-grader). MIT
+   LICENSE, holder MFaiqKhan.
+
+Steering: add .kiro/steering/ with product.md and a rules doc (../ouija read-only; no numbers of
+our own; messages verbatim from the meter). Report the spec, the test count, an example run of
+haunt + seer on tol-s2 with the exact lines printed, and every file you created.
+```
+
+---
+
 ## Later
 
-- **M5 Medium (Crew):** a separate repo, with its own prompt later.
+- Optional Crew polish after P14: a Crew App page instead of the dashboard skill, if time allows.
