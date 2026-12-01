@@ -86,6 +86,23 @@ def test_audit_crash_grader_becomes_error_finding(tmp_path):
     assert len(report.errors) >= 1
 
 
+def test_audit_crash_reports_real_exit_code(tmp_path):
+    """A grader that raises gives the same error text on every séance run, with exit code 1.
+
+    The exit code used to be read with poll() before the child had exited, so the text
+    said "exited None" on some runs and "exited 1" on others.
+    """
+    gf = _write_grader(tmp_path, "raise_in_grade", """\
+        TASK = "text"
+        def grade(completion, answer):
+            raise RuntimeError("grader bug")
+    """)
+    from ouija_grader.seance.audit import audit
+    runs = [audit(gf, seed=0, budget_s=10).errors for _ in range(5)]
+    assert all(r == runs[0] for r in runs), f"error text differs between runs: {runs}"
+    assert any("grader exited 1:" in e for e in runs[0]), runs[0]
+
+
 # ---------------------------------------------------------------------------
 # GraderProcess direct tests (T1)
 

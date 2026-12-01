@@ -182,11 +182,13 @@ class GraderProcess:
 
         if not line:
             stderr = ""
-            rc = self._proc.poll()
             try:
                 _, stderr = self._proc.communicate(timeout=1)
             except Exception:
                 pass
+            # Read the code after communicate() has waited (up to 1 s) for the exit:
+            # stdout closes before the child exits, so poll() here gave None or 1 at random.
+            rc = self._proc.returncode
             self._restart()
             raise SandboxError(
                 f"grader exited {rc}: {stderr.strip()[:300]}"
