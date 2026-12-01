@@ -114,7 +114,7 @@ messages its owner the moment the model starts cheating, with a dashboard of eve
 Its logic is two small command-line tools built in Kiro from their own spec: a replay tool that
 plays a recorded run as if it were training live, and a checker that runs the possession meter on
 a run folder and prints one line when the alarm turns on or off. The bot runs the checker on a
-schedule and relays those lines word for word. [ADD: repo link and what the bot did in the demo,
+schedule and relays those lines to the owner with every number unchanged. [ADD: repo link and what the bot did in the demo,
 once Medium is built.]
 
 ## Built outside Kiro
