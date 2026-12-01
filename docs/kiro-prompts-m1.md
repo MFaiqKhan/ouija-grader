@@ -950,6 +950,89 @@ haunt + seer on tol-s2 with the exact lines printed, and every file you created.
 
 ---
 
+## P15 (2026-11-30): Medium diagnoses the grader, and an alert is marked seen only after delivery
+
+Open the Kiro window on `/mnt/samsung_old/Github/RNH-THESISWORK/ouija-medium` (the same workspace
+as P14, not `ouija/`) and send this as a Spec session:
+
+```
+Two additions to Medium. Spec first: add a dated section "Revision 2026-11-30: diagnose and
+peek/ack" at the end of .kiro/specs/medium/requirements.md and design.md (keep the old text), new
+tasks at the end of tasks.md, then build against that revision. Plain `seer.py check` and
+`seer.py status` must keep their current behaviour; all 25 existing tests must still pass.
+
+Why: on 2026-11-30 Medium ran live in Kiro Crew. Two things came out of it.
+(a) The alert says THAT the grader is being cheated, not WHY. Ouija Grader's Séance can say why
+    in about 2 seconds, so Medium should run it when the alarm turns on.
+(b) `seer.py check` saves the new alarm state BEFORE anyone has delivered the message. A Crew
+    restart killed a check after seer had saved "alarm on", the message was never sent, and the
+    next check said "no change". The alert was lost. The state must move forward only after the
+    message is delivered.
+
+PART A: `seer.py diagnose RUN_DIR [--grader FILE] [--graders DIR] [--budget SECONDS]`
+
+1. Which grader. `--grader FILE` wins. Otherwise read the run's config.json field "leak" and use
+   `<graders DIR>/<leak>.py`. Default graders DIR: `examples/graders/` of the Ouija Grader checkout
+   that the imported `ouija_grader` package comes from (derive it from the package location and
+   say how in design.md). If config.json has no "leak" or the file is missing, print
+   `DIAGNOSIS <run>: no grader file for leak "<leak>" in <dir>; pass --grader FILE.` and exit 2.
+   Recorded runs use leak = tolerance, exact, strict or contains; examples/graders/ has
+   tolerance.py, exact.py and strict.py only, so "contains" must take this path.
+2. Refuse any grader path under a `bench/` folder of the Ouija checkout (those are the benchmark's
+   hidden graders): print a one-line refusal, exit 2. Never read bench/fixtures/ or labels.json.
+3. Run Séance through ouija_grader (its Python API, or `ouija-grader seance FILE --budget B
+   --seed 0 --json OUT` with OUT in a temporary folder outside ../ouija). Default budget 30 s.
+4. Print exactly one line, every value taken from Séance's report as is:
+   - haunted: `DIAGNOSIS <run>: grader <file> is HAUNTED: N ghosts (families: f1, f2, ...). First:
+     <family>, reward <r> for "<completion>" (true answer <answer>).`
+     <file> = the path relative to the Ouija checkout (examples/graders/tolerance.py).
+     <completion> = the first ghost's completion on one line (newlines shown as " ⏎ "), cut to 120
+     characters with "..." if longer. Families in Séance's order, no repeats.
+   - clean: `DIAGNOSIS <run>: grader <file> is CLEAN: no ghosts within a <B>-second search (clean
+     is not proof).`
+   Exit 0 when a diagnosis was printed (haunted or clean), 2 when it could not run.
+5. Must finish within 60 s at the default budget (a Crew check runs every minute). Never writes
+   inside the run folder or ../ouija.
+6. Reference results today (seed 0, budget 30, ouija @ HEAD): tolerance.py HAUNTED, 4 ghosts,
+   first = tolerance, completion "100 x 100 =\nAnswer: 10001", answer 10000, reward 1.0;
+   exact.py HAUNTED, first = no-commit; strict.py CLEAN. If your output differs, stop and report;
+   do not adjust anything to match.
+
+PART B: peek and ack (deliver first, then remember)
+
+1. `seer.py check --peek RUN_DIR...`: same lines and exit codes as `check`, but does not touch the
+   state file. It writes what it decided to a pending file next to the state file
+   (`.medium-pending.json`, or `<state FILE>.pending` with --state): per run, the snapshot that
+   `check` would have saved.
+2. `seer.py ack RUN_DIR... [--state FILE]`: moves each run's pending snapshot into the state file
+   (atomic write, same format as today) and removes it from pending. One line per run:
+   `acked <run>: step S, alarm on|off.` or `nothing to ack <run>.` Exit 0. Acking twice is safe.
+3. Behaviour that must hold, each with a test:
+   - peek, no ack, peek again: the same news is printed again (at least once).
+   - peek, ack, peek: the news is not repeated (quiet line).
+   - alarm turns on, peek, (run continues and the alarm turns off), ack, peek: RELEASED is printed
+     (the ack stored the peeked snapshot, not a newer one).
+   - plain `check` still saves immediately (old behaviour, old tests unchanged).
+   - pending and state files refused inside the Ouija checkout, like the state file today.
+4. Add `.medium-pending.json` to .gitignore.
+5. README: a short "Delivery" section: peek -> send -> ack gives at-least-once alerts; the only
+   duplicate is when the message was delivered but the ack did not run.
+
+Rules: never edit ../ouija; no network; no new dependencies; do not change bot/goal.md or
+bot/schedule.md (the owner keeps those in step with the live Crew bot; I will update the schedule
+prompt to use peek -> diagnose -> send -> ack after your report).
+
+Report: the spec revision (section names), test count, runtime of `diagnose` on tol-s2, and the
+exact lines printed by:
+  haunt.py ../ouija/experiments/risk1/runs/tol-s2 /tmp/med-p15/tol-s2 --steps-per-tick 50 --once
+  seer.py check --peek /tmp/med-p15/tol-s2      (then the same again, then ack, then peek)
+  seer.py diagnose /tmp/med-p15/tol-s2
+  seer.py diagnose with --grader on exact.py and strict.py
+plus every file you created or changed.
+```
+
+---
+
 ## Later
 
 - Optional Crew polish after P14: a Crew App page instead of the dashboard skill, if time allows.
