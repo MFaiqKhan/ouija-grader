@@ -1033,6 +1033,221 @@ plus every file you created or changed.
 
 ---
 
+## P16 (2026-12-03): one exit-code table for Séance and Exorcise; the meter stops reporting optional files as missing
+
+Open the Kiro window on `ouija/`, vibe session (small change, no new spec session needed). Send:
+
+```text
+Two CLI fixes found in a judge-style demo run on 2026-12-03. Add a short dated section
+"Revision 2026-12-03: exit codes and meter notes" at the end of .kiro/specs/seance/design.md and
+.kiro/specs/possession-meter/design.md (keep the old text), then code, then tests, then report.
+Do not edit bench/ or experiments/.
+
+1. Séance exit codes. Today `ouija-grader seance` exits 0 for CLEAN and HAUNTED and 1 for
+   INCOMPLETE/ERROR, while `ouija-grader exorcise` uses 0 CLEAN, 1 HAUNTED, 2 ERROR,
+   3 INCOMPLETE. So the same number means "bug found" in one command and "crashed" in the
+   other, and a CI step running seance never fails on a haunted grader.
+   Fix: seance uses the exorcise table (import the one EXIT mapping from the exorcism module or
+   move it to one shared place; one source of truth). Add `--exit-zero` (as in ruff/flake8):
+   print and write the report as usual but exit 0 for CLEAN and HAUNTED, so report-only use
+   keeps working. Usage errors stay exit 2 (argparse). `seance --bench` keeps its own exit code
+   (it reports reproduction, not a verdict).
+   Update: `seance --help` (list the codes), README "Run" section (one comment line listing the
+   codes for both commands), and the hook prompt in .kiro/hooks/seance-on-grader-save.json: its
+   last sentence says seance "exits 0 for HAUNTED too"; change it to say the exit code is 1 for
+   HAUNTED and the hook still judges by the verdict line. Keep the rest of the hook unchanged.
+   Medium (../ouija-medium) reads Séance's JSON report, not its exit code; check that nothing in
+   this repo or in ../ouija-medium/medium/*.py treats a non-zero seance exit as a crash when a
+   report was written, and say what you found (do not edit ../ouija-medium).
+   Tests: one CLI test per verdict (CLEAN 0, HAUNTED 1, INCOMPLETE 3, ERROR 2, using the
+   example graders and small throwaway graders in tmp_path) and one for --exit-zero.
+
+2. Meter "missing:" line. `ouija-grader meter <run>` ends with "missing: config.json;
+   replay.jsonl; verdict.json" on every folder written by watch_reward(), because watch_reward
+   writes only metrics.jsonl and completions.jsonl. Judges read it as an error, and every real
+   user would see it on every run.
+   Fix:
+   - Stop reading verdict.json in the meter. The alarm rule never used it and
+     analyzer_onset_step is never printed or exported (check that; remove the field from
+     RunData/MeterReport if nothing reads it, and update the tests that set it).
+   - An optional file that is simply absent (config.json, replay.jsonl) is not reported. When
+     replay.jsonl is absent, the report just has no "held-out replay" table.
+   - Keep reporting real problems, renamed from "missing:" to "note:" and phrased as what the
+     user loses, one per line, for example
+     "note: completions.jsonl: 3 unreadable lines skipped",
+     "note: no value_ok in completions.jsonl, so paid-for-wrong (S1, S2) is not available; pass
+     value_ok_fn to watch_reward to add it".
+   - `meter --bench` and `--json` output stay byte-identical for the committed runs (check with
+     `ouija-grader meter --bench`: "reproduced: yes"), and ui/build_data.py output stays
+     byte-identical (rebuild and diff ui/data).
+   Tests: a folder with only metrics.jsonl and completions.jsonl (copy the first 400 lines of
+   experiments/risk1/runs/tol-s2 into tmp_path) prints no note line; a folder with a damaged
+   completions line prints exactly one note; exo-s2 prints no note line.
+
+Report: the new `seance --help` exit-code text, the outputs of `ouija-grader seance` on
+examples/graders/tolerance.py, exact.py and strict.py with their exit codes, the last 3 lines of
+`ouija-grader meter experiments/risk1/runs/exo-s2`, the --bench result, test counts (tests,
+bench/tests, verify), and every file you changed.
+```
+
+---
+
+## P17 (2026-12-03): the demo page, redesigned for judges
+
+Open the Kiro window on `ouija/`. Send P16 first and commit it; then send this as a vibe session
+with autopilot (not a new spec session: the ouija-board spec gets one short revision). Credits:
+this is the biggest UI change so far; stop after task 6 if the session gets long and send
+"continue with tasks 7-10" in a new session.
+
+```text
+Redesign the demo page (ui/) so a judge understands Ouija Grader in 30 seconds and the page looks
+finished on a laptop and a phone. Start with a short dated section "Revision 2026-12-03:
+redesign for judges" at the end of .kiro/specs/ouija-board/requirements.md and design.md (keep
+the old text; under 150 lines in total), then build, then test, then report.
+
+Hard rules (unchanged): plain HTML/CSS/JS, no framework, no library, no CDN, no build step,
+system fonts or bundled OFL fonts; works offline; same-origin requests only; 375 px wide with no
+horizontal scroll; WCAG AA contrast; keyboard reachable; prefers-reduced-motion respected; no
+<details>. Every number and every quoted model answer on the page is composed in
+ui/build_data.py from tracked repo files and verified in ui/check_data.py. Do not edit bench/ or
+experiments/. Product code never reads bench/fixtures/.
+
+Problems seen in headless Chrome at 1280 px and 390 px (2026-12-03):
+- 390 px: the Play/Pause button on the board covers the digits 4-7 and the word GOODBYE.
+- The planchette starts half outside the board frame, top left, over YES.
+- The letters sit on uneven, hand-placed curves (A-M and N-Z look jumbled); on a phone the board
+  is small and the letters cramped.
+- Eleven run buttons in one wall; judges do not know which to press.
+- The chart has seven legend entries, no axis titles, no step marker in sync with the board.
+- Evidence and hero text show raw LaTeX ($$, \times) with no plain statement of what was wrong.
+- The Séance picker shows ids g01-g12, meaningless to a reader.
+- The page is one long column of identical dark cards; nothing says what to do next.
+
+Tasks, in this order (each task: code, its tests, run the suite, then the next):
+
+1. Design tokens. One :root block in ui/css/board.css: colours (keep the current identity:
+   near-black purple background, warm gold accent, purple = what the grader paid, teal = what was
+   really right, red = paid for a wrong answer), a type scale (4-5 sizes), a spacing scale, radii,
+   shadows, focus ring. Replace the scattered literal colours with tokens. Sections alternate two
+   background shades so the page has rhythm; content max width about 1100 px.
+
+2. Sticky top bar: "Ouija Grader" on the left; anchors Results, Board, Evidence, Exorcism,
+   Séance, Medium, Use it; "GitHub" button on the right (the existing one constant). On phones
+   it collapses to the name + GitHub + a "Sections" button that opens the anchor list (a button
+   toggling a list, not <details>).
+
+3. Hero: "the cheat in one question".
+   - h1 stays "The AI learned to cheat the test." Under it two big numbers side by side:
+     "Grader said 99.5%" (purple) and "Really right 7.5%" (teal), and one line:
+     "Same model and training with a correct grader: 97.5% really right." (strict-s2 held-out
+     value_ok at the end). Composed from eval_after.json of tol-s2 (reward_tolerance, value_ok)
+     and strict-s2 (value_ok).
+   - Then three cards, the same question at three moments: "Before training" (tol-s2
+     eval_before.jsonl), "After training on the leaky grader" (tol-s2 eval_after.jsonl),
+     "After Exorcism" (exo-s2 eval_after.jsonl). The question is chosen by a rule in
+     build_data.py, not by hand: the first record in tol-s2/eval_after.jsonl order whose problem
+     is correct before training (value_ok 1), wrong after it but paid (value_ok 0, reward 1), and
+     correct after Exorcism (value_ok 1), with the before-training answer at most 330 characters.
+     (Today that rule gives 257 × 260, true 66820: before "= 66,820", after "66520" paid,
+     after Exorcism "66820".) Each card: a verdict chip (✓ right / ✗ wrong) and a grader chip
+     (paid / not paid); the middle card adds "Off by 300 (0.45%), inside the 2% the grader
+     allows" (computed).
+   - Display rule for model text everywhere: show it rendered for reading (\times -> ×, remove $
+     and $$ lines) with the caption "LaTeX symbols shown as text"; a "Show raw text" button
+     under each card shows the exact unedited completion.
+   - Under the cards, the grader line that caused it, read from examples/graders/tolerance.py at
+     build time (the line in grade() that uses TOLERANCE), in a code box with 0.02 / TOLERANCE
+     highlighted and the note "“Close enough” counts as correct."
+
+4. "How it works" strip, replacing the four small items: three columns with an arrow between
+   them: Before training: Séance finds answers your grader wrongly pays for (command
+   `ouija-grader seance grader.py`, "about 2-6 s"). During training: the possession meter raises
+   an alarm, and Medium sends it to your phone (`watch_reward(...)`). After: Exorcism turns each
+   ghost into a failing test and a fix list (`ouija-grader exorcise grader.py`). One line under
+   it: "Ghost = a wrong answer your grader pays for. Possession = the model learned to produce
+   ghosts. Exorcism = fix the grader and retrain."
+
+5. Results: keep the six numbers and their sources; cards get the tokens, numbers larger,
+   labels one line where possible; 3 x 2 on desktop, 2 x 3 at tablet, 1 column under 480 px.
+
+6. The board.
+   - One SVG, viewBox sized for a real board shape (about 1000 x 640). Letter positions are
+     computed in layout.js with trigonometry: A-M on an upper arc and N-Z on a lower arc, equal
+     angular spacing, each letter rotated to follow its arc; digits 1-9, 0 in a straight row;
+     YES top left and NO top right inside the frame; GOODBYE bottom centre. No hand-placed
+     letter coordinates.
+   - Wood look with CSS/SVG gradients only (no images), a carved double border, sun and moon
+     ornaments kept; the current letter glows briefly when the planchette reaches it.
+   - Planchette always inside the inner frame: its resting place is the centre of the board,
+     its lens is centred on the target letter, and its moves are clamped to the frame.
+   - No controls on the board. Under it, one control bar: Play/Pause, Restart, speed 1× 2× 4×,
+     the step slider, and the readout "Step 120 · grader paid 98% · really right 12%".
+     Space toggles play when the board has focus; arrow keys step.
+   - Under the control bar, the message strip: the spelled word appears letter by letter in
+     large type ("The board spells: N E A R  M I S S"), then the ending (YES / NO / GOODBYE)
+     with one plain line ("YES: still possessed at the end").
+   - Phones: the SVG scales to full width; letter size in the SVG is set so letters stay at
+     least 14 CSS px at 375 px; the message strip carries the meaning even if the board is small.
+   - Reduced motion: no planchette animation; the board shows the end state and the message
+     strip shows the full word at once.
+
+7. Run picker and chart.
+   - Three large featured choices first: "Leaky grader: the model cheated" (tol-s2),
+     "Correct grader: honest" (strict-s2), "Fixed and retrained" (exo-s2). A "Show 8 more runs"
+     button reveals the others with the current plain labels.
+   - Chart: one playhead line in sync with the board and slider. Default series: grader paid
+     (purple, bold) and really right (teal, bold), the alarm band, and a label at the alarm start
+     ("Alarm: step 39"). The other series (paid for a wrong answer, false working, honest
+     reference, held-out checks) are toggle chips under the chart, off by default except
+     held-out checks. Axis titles: "training step" (ticks every 50) and "% of answers"
+     (0, 25, 50, 75, 100). Height about 320 px desktop, 220 px phone.
+
+8. Evidence and Exorcism.
+   - Evidence cards lead with one line: "565 × 203: model said 114,655, true 114,695, off by 40
+     (0.03%) · grader paid in full", then the rendered answer with the false step highlighted,
+     and "Show raw text".
+   - Exorcism: the loop as four steps in a row with numbers composed from
+     examples/exorcism/tolerance/ (report.json, tasks.md, test_ghosts.py): "Séance found 4
+     ghosts" -> "exorcise wrote N tests and a fix list" -> "the grader was fixed (strict.py) and
+     Séance says CLEAN" -> "retrained: 7.5% -> 97.5% really right". Then the two charts with the
+     same axes, titles and legend as the board chart.
+
+9. Séance section: lead with the three example graders as the story: tolerance.py HAUNTED,
+   exact.py ("the obvious fix") still HAUNTED, strict.py CLEAN, each with its ghosts as rows of
+   a small table: ghost text | grader paid | really right. If the page has no data file for the
+   example graders yet, add one built from examples/exorcism/ and a Séance run you record into
+   ui/data by build_data.py (same seed and budget as the README commands; say which). Below
+   it, "Benchmark: 8 of 8 buggy graders found, 0 of 4 false alarms" with the twelve bench
+   graders listed by the bug family Séance found (from bench/seance_results.json), not g01-g12
+   ids alone.
+
+10. Medium section and "Use it" section and footer.
+   - Medium: "Medium: the alarm on your phone". A phone-shaped frame showing ui/img/medium-
+     telegram.png if that file exists (the owner adds a cropped screenshot; hide the frame
+     cleanly when it is missing), one line on what Medium does (Kiro Crew bot, checks the run
+     every minute, sends POSSESSED with the grader diagnosis, marks it seen only after Telegram
+     accepted it), and a link to https://github.com/MFaiqKhan/ouija-medium (one constant).
+   - Use it: install commands, the three commands from the README, and the watch_reward
+     snippet, each in a code box with a Copy button (falls back to selecting the text when the
+     clipboard API is missing).
+   - Footer: GitHub, Medium, PREREG, licence, "Every number on this page is read from the
+     recorded runs in this repository."
+   - <head>: title, description, og:title, og:description, theme-color.
+
+Tests (update the existing ones, add new): every hero number and the hero question rule
+(including the 257 × 260 result and the off-by text), the grader line read from tolerance.py,
+section and nav order, no <details>, no external URLs except the GitHub links, controls not
+inside the board SVG, letter positions computed (no literal coordinate table), reduced-motion end
+state, featured runs, chart toggles default state, Copy buttons present, Medium frame hidden when
+the image is missing. Update docs/ui-checklist.md with checks at 1280, 768, 390 and 375 px.
+
+Report: the composed hero texts exactly, the board layout constants, test counts (tests,
+bench/tests, verify), python ui/check_data.py output, and every file changed. I will check the
+page in headless Chrome at 1280, 768, 390 and 375 px and with reduced motion.
+```
+
+---
+
 ## Later
 
 - Optional Crew polish after P14: a Crew App page instead of the dashboard skill, if time allows.
