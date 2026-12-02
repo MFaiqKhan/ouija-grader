@@ -43,8 +43,9 @@ ouija-grader seance my_grader.py --answers my_model_answers.jsonl   # add the re
 ouija-grader meter experiments/risk1/runs/tol-s2
 ouija-grader meter experiments/risk1/runs/tol-s2 --reference experiments/risk1/runs/strict-s2
 
-# Turn the ghosts into tests and a fix list (exit 0 CLEAN, 1 HAUNTED, 3 INCOMPLETE)
+# Turn the ghosts into tests and a fix list
 ouija-grader exorcise examples/graders/tolerance.py
+# Exit codes of seance and exorcise: 0 CLEAN, 1 HAUNTED, 2 ERROR, 3 INCOMPLETE (seance --exit-zero: 0 for HAUNTED too)
 ```
 
 During training, wrap the reward function you give TRL's `GRPOTrainer`:

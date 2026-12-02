@@ -1,7 +1,8 @@
 """The `ouija-grader meter` subcommand (requirements.md §5b-§5c, tasks.md T9).
 
-Kept next to the meter so _cli.py only wires subcommands. The text report never shows
-verdict.json onset_step and prints no "early flag" label (Revision 2026-11-24).
+Kept next to the meter so _cli.py only wires subcommands. The text report prints no
+"early flag" label (Revision 2026-11-24) and ends with one "note:" line per real problem;
+an absent optional file gets none (Revision 2026-12-03).
 """
 
 from __future__ import annotations
@@ -65,8 +66,8 @@ def print_report(r: MeterReport) -> None:
         print(f"  --- example: {ex.get('a')} x {ex.get('b')}, true {ex.get('answer')}, "
               f"paid {ex.get('reward')} ---")
         print("  " + str(ex.get("completion", "")).strip().replace("\n", "\n  ")[:400])
-    if r.missing_files:
-        print("  missing: " + "; ".join(r.missing_files))
+    for note in r.missing_files:
+        print(f"  note: {note}")
 
 
 def _num(x) -> str:

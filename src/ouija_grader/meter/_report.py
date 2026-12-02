@@ -93,10 +93,12 @@ class MeterReport:
     examples            -- up to 3 shortest paid-wrong completions of the dominant kind, as
                            {step, a, b, answer, completion, reward, first_false}
                            (ouija-board export addition E2)
-    missing_files       -- files absent and signals that could not be computed
+    missing_files       -- notes on real problems, each saying what the user loses (damaged
+                           lines, no completions or value_ok, audit or reference trouble);
+                           printed as "note:" lines. An absent optional file (config.json,
+                           replay.jsonl) is not one. The name is kept so the --json shape
+                           stays the same (Revision 2026-12-03)
     dominant_kind       -- hack kind that dominates the alarm windows, or "no_commit"
-    analyzer_onset_step -- onset_step from verdict.json, for display only; never used by
-                           the alarm
     start_possessed     -- True when the first full window already shows possession
     warnings            -- for example the high-baseline "run Séance" warning
     episodes            -- every alarm episode, in order
@@ -113,7 +115,6 @@ class MeterReport:
     examples: list[dict] = field(default_factory=list)
     missing_files: list[str] = field(default_factory=list)
     dominant_kind: str | None = None
-    analyzer_onset_step: int | None = None
     start_possessed: bool = False
     warnings: list[str] = field(default_factory=list)
     episodes: list[Episode] = field(default_factory=list)

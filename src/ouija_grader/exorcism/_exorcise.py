@@ -16,10 +16,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from ouija_grader.exorcism._render import TEST_FILE, grader_reference, render_tasks, render_tests
-from ouija_grader.seance._report import ReachabilityResult, SeanceReport
+from ouija_grader.seance._report import EXIT, ReachabilityResult, SeanceReport
 from ouija_grader.seance.audit import audit
-
-EXIT = {"CLEAN": 0, "HAUNTED": 1, "ERROR": 2, "INCOMPLETE": 3}
 
 
 class ExorcismInputError(ValueError):

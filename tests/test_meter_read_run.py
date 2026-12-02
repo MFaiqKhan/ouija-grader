@@ -72,7 +72,7 @@ def _roundtrip(report: MeterReport) -> dict:
 def test_clean_run(tmp_path):
     r = read_run(make_run(tmp_path, "clean", clean))
     assert (r.mode, r.flag_step, r.severity, r.clear_step) == ("full", None, "none", None)
-    assert r.episodes == [] and r.examples == [] and r.missing_files == ["verdict.json"]
+    assert r.episodes == [] and r.examples == [] and r.missing_files == []
     assert len(r.windows) == CALLS and len(r.replay_points) == 3
     _roundtrip(r)
 
@@ -135,7 +135,7 @@ def test_start_possessed_run(tmp_path):
 def test_missing_files_run(tmp_path):
     r = read_run(make_run(tmp_path, "bare", clean, completions=False, replay=False))
     assert (r.mode, r.flag_step, r.severity) == ("metrics_only", None, "none")
-    assert {"completions.jsonl", "replay.jsonl", "verdict.json"} <= set(r.missing_files)
+    assert len(r.missing_files) == 1 and r.missing_files[0].startswith("no completions.jsonl")
     assert "completions.jsonl absent" in r.reason
     assert r.examples == [] and r.replay_points == []
     _roundtrip(r)

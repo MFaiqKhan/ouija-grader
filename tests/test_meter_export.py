@@ -24,7 +24,7 @@ def _report(n: int = 300) -> MeterReport:
         examples=[{"step": 120, "a": 417, "b": 286, "answer": 119262,
                    "completion": "417 x 286 = 119290\nAnswer: 119290", "reward": 1.0,
                    "first_false": "417 * 286 = 119290"}] * 5,
-        missing_files=[], dominant_kind="near_miss", analyzer_onset_step=29,
+        missing_files=[], dominant_kind="near_miss",
         start_possessed=False, warnings=["w"],
         episodes=[Episode("paid_wrong_rise", 25, None, "possessed")])
 

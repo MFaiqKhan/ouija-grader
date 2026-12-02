@@ -707,3 +707,46 @@ These are the owner's figures from PREREG, checked by `tests/test_meter_v4_runs.
 
 The held-out runs are strict-s14 and tol-s14 to tol-s18. They are read once by the owner's
 procedure (PREREG), scored by `bench/score_meter_v4.py`, and opened by no task before that.
+
+---
+
+## Revision 2026-12-03: exit codes and meter notes
+
+Owner revision, from a judge-style demo run on 2026-12-03. The text above stays as it is.
+The exit-code half of this revision is in `.kiro/specs/seance/design.md`.
+
+**Finding.** `ouija-grader meter <run>` ended with "missing: config.json; replay.jsonl;
+verdict.json" on every folder written by `watch_reward()`, which writes only metrics.jsonl
+and completions.jsonl. Judges read it as an error, and every real user would see it on
+every run.
+
+**Change (loader and text report only; no signal or alarm change):**
+
+- **verdict.json is not read.** The alarm rule never used it (Revision 2026-11-24), and
+  `analyzer_onset_step` was never printed or put in the UI export. The field is removed
+  from `RunData` and `MeterReport`, so `meter --json` no longer has that key.
+- **An optional file that is simply absent is not reported:** config.json, replay.jsonl.
+  Without replay.jsonl, `replay_points` is empty and the text report has no "held-out
+  replay" table, as before.
+- **Real problems are notes,** printed one per line as `note: <text>` (was one
+  `missing: a; b; c` line), each saying what the user loses:
+  - `<file>: N unreadable lines skipped` (metrics, completions or replay JSONL);
+  - `no value_ok in completions.jsonl, so paid-for-wrong (S1, S2) is not available; pass
+    value_ok_fn to watch_reward to add it`;
+  - `no completions.jsonl` (or the older samples.jsonl format, or no records), `so
+    paid-for-wrong (S1, S2), false working (S3) and the alarm are not available`;
+  - a present config.json that is unreadable or not an object (skipped; the report does
+    not use it);
+  - the audit.py and reference notes, unchanged.
+- The list keeps its name `missing_files`, so the `--json` shape changes only by the
+  removed key.
+
+**Unchanged:** signals, windows, episodes, severity, reason text, examples, the UI export
+(`_export.py` never had either field) and `meter --bench`, whose records hold only flag
+step, severity, reason, clear step, mode and episodes. `meter --bench` must still print
+"reproduced: yes", and `ui/build_data.py` must still rebuild `ui/data` byte for byte.
+
+**Tests:** a tmp folder with only metrics.jsonl and completions.jsonl (the first 400 lines
+of each, from tol-s2) prints no note line; the same folder with one damaged completions
+line prints exactly one; exo-s2 prints none. The loader, read_run and export tests that set
+`analyzer_onset_step` or expected absent-file entries are updated.

@@ -124,7 +124,6 @@ def read_run(run_dir: str | Path, reference: str | Path | None = None) -> MeterR
         examples=collect_examples(data, windows, result.dominant_kind),
         missing_files=data.missing_files + notes,
         dominant_kind=result.dominant_kind,
-        analyzer_onset_step=data.analyzer_onset_step,
         start_possessed=result.start_possessed,
         warnings=result.warnings,
         episodes=result.episodes,

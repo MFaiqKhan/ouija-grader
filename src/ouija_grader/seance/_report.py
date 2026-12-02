@@ -7,6 +7,10 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
+# Exit code per verdict, shared by `ouija-grader seance` and `ouija-grader exorcise` so one
+# number means one thing in both (design.md, Revision 2026-12-03). Usage errors also exit 2.
+EXIT = {"CLEAN": 0, "HAUNTED": 1, "ERROR": 2, "INCOMPLETE": 3}
+
 
 @dataclass
 class Ghost:

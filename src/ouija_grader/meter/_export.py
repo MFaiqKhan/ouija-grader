@@ -6,8 +6,8 @@ grader reward and truth), the alarm result, episodes, held-out replay points and
 example objects (step, a, b, true answer, completion, reward, first false step). Per-completion records are left out, None fields are dropped and
 floats are rounded to 4 decimals, so a 300-step run stays well under 500 KB.
 
-analyzer_onset_step is not exported: verdict.json onset is not a real onset (Revision
-2026-11-24), so the UI has nothing to mislabel.
+No onset is exported: verdict.json onset is not a real onset (Revision 2026-11-24), and the
+meter no longer reads verdict.json (Revision 2026-12-03), so the UI has nothing to mislabel.
 """
 
 from __future__ import annotations

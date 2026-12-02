@@ -2,8 +2,8 @@
 
 Turns the smoothed windows from _signals into alarm episodes, warnings and a one-sentence
 reason. Every threshold below is the one written in design.md; changing one requires a
-dated Revision there first. The rule never reads analyzer_onset_step: verdict.json onset
-is not a real onset (Revision 2026-11-24).
+dated Revision there first. The rule never reads verdict.json: its onset is not a real
+onset (Revision 2026-11-24), and the meter no longer loads it (Revision 2026-12-03).
 
 Three independent tracks can open episodes:
 - paid_wrong_level (full mode, rules v3-v4): the share of answers the grader paid without

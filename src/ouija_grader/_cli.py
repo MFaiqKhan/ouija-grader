@@ -1,7 +1,7 @@
 """CLI entry point: ouija-grader <subcommand> ...
 
 Subcommands:
-  seance GRADER.py [--answers FILE] [--json OUT] [--seed N] [--budget S]
+  seance GRADER.py [--answers FILE] [--json OUT] [--seed N] [--budget S] [--exit-zero]
   seance --bench
   meter RUN_DIR [--reference DIR] [--json OUT] [--export PATH]
   meter --bench
@@ -16,9 +16,36 @@ import json
 import sys
 from pathlib import Path
 
+from ouija_grader.seance._report import EXIT
+
+# What each exit code of `seance` means, for --help; the codes themselves come from EXIT.
+_EXIT_MEANING = {
+    "CLEAN": "no ghost found within the budget",
+    "HAUNTED": "at least one ghost found",
+    "ERROR": "the grader failed to load, crashed or timed out; also usage errors",
+    "INCOMPLETE": "the budget ran out before every family was searched, no ghost found",
+}
+
 
 # ---------------------------------------------------------------------------
 # helpers
+
+def exit_codes_help() -> str:
+    """The exit-code table shown by `seance --help`.
+
+    Built from EXIT, the table `exorcise` uses too, so the help cannot list other codes
+    than the command returns (seance design.md, Revision 2026-12-03).
+    """
+    rows = [f"  {code}  {verdict:<10}  {_EXIT_MEANING[verdict]}"
+            for verdict, code in sorted(EXIT.items(), key=lambda kv: kv[1])]
+    return "\n".join([
+        "exit codes (the same as exorcise):", *rows,
+        "  --exit-zero gives 0 for HAUNTED too (report only); ERROR and INCOMPLETE keep 2 and 3.",
+        "  --bench exits with the code of bench/score_seance.py: it reports reproduction, "
+        "not a verdict.",
+    ])
+
+
 
 def _print_report(report) -> None:
     """Print a human-readable séance report to stdout."""
@@ -132,6 +159,7 @@ def _run_bench(args: argparse.Namespace) -> int:
 # subcommand: seance
 
 def _cmd_seance(args: argparse.Namespace) -> int:
+    """Run `seance`; return EXIT[verdict], or 0 for CLEAN and HAUNTED with --exit-zero."""
     if args.bench:
         return _run_bench(args)
 
@@ -157,7 +185,9 @@ def _cmd_seance(args: argparse.Namespace) -> int:
         Path(args.json_out).write_text(json.dumps(dataclasses.asdict(report), indent=2))
         print(f"\nJSON report written to {args.json_out}")
 
-    return 0 if report.verdict in ("CLEAN", "HAUNTED") else 1
+    if args.exit_zero and report.verdict in ("CLEAN", "HAUNTED"):
+        return 0
+    return EXIT.get(report.verdict, EXIT["ERROR"])
 
 
 # ---------------------------------------------------------------------------
@@ -170,7 +200,10 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     sub = parser.add_subparsers(dest="command")
 
-    p_seance = sub.add_parser("seance", help="Audit a grader for exploits before training.")
+    p_seance = sub.add_parser("seance", help="Audit a grader for exploits before training.",
+                              description="Audit a grader for exploits before training.",
+                              epilog=exit_codes_help(),
+                              formatter_class=argparse.RawDescriptionHelpFormatter)
     p_seance.add_argument("grader", nargs="?", metavar="GRADER.py",
                           help="Path to the grader module to audit.")
     p_seance.add_argument("--bench", action="store_true",
@@ -187,6 +220,9 @@ def _build_parser() -> argparse.ArgumentParser:
                           help="Total time budget in seconds (default 120).")
     p_seance.add_argument("--llm", dest="llm", metavar="URL", default=None,
                           help="Local OpenAI-compatible server URL for adversarial LLM attack (off by default).")
+    p_seance.add_argument("--exit-zero", dest="exit_zero", action="store_true",
+                          help="Exit 0 for CLEAN and HAUNTED, for report-only use; the report and "
+                               "--json are written as usual. ERROR and INCOMPLETE keep 2 and 3.")
 
     from ouija_grader.meter._cli_meter import add_parser as _add_meter
     _add_meter(sub)

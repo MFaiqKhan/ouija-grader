@@ -49,6 +49,55 @@ def test_meter_missing_run_is_an_error_not_a_crash(tmp_path, capsys):
     assert "metrics.jsonl not found" in capsys.readouterr().err
 
 
+# Notes (possession-meter design.md, Revision 2026-12-03): a folder as watch_reward writes it
+# has no config.json, replay.jsonl or verdict.json, and that is not worth a line.
+TOL_S2, EXO_S2 = RUNS / "tol-s2", RUNS / "exo-s2"
+needs_runs = pytest.mark.skipif(
+    not (TOL_S2 / "completions.jsonl").exists() or not (EXO_S2 / "metrics.jsonl").exists(),
+    reason="tol-s2 or exo-s2 run folder absent")
+
+
+def _watched(tmp_path: Path, damage_line: int | None = None) -> Path:
+    """The first 400 lines of tol-s2's metrics.jsonl and completions.jsonl, nothing else.
+
+    damage_line cuts that completions line in half, as an interrupted write would.
+    """
+    run = tmp_path / "watched"
+    run.mkdir()
+    for name in ("metrics.jsonl", "completions.jsonl"):
+        with (TOL_S2 / name).open(encoding="utf-8") as f:
+            lines = [line for _, line in zip(range(400), f)]
+        if name == "completions.jsonl" and damage_line is not None:
+            cut = lines[damage_line]
+            lines[damage_line] = cut[: len(cut) // 2] + "\n"
+        (run / name).write_text("".join(lines), encoding="utf-8")
+    return run
+
+
+def _notes(out: str) -> list[str]:
+    return [line.strip() for line in out.splitlines() if line.strip().startswith("note:")]
+
+
+@needs_runs
+def test_watch_reward_folder_prints_no_note(tmp_path, capsys):
+    assert _main(["meter", str(_watched(tmp_path))]) == 0
+    out = capsys.readouterr().out
+    assert _notes(out) == [] and "missing:" not in out
+    assert "held-out replay" not in out                   # no replay.jsonl, no table
+
+
+@needs_runs
+def test_damaged_completions_line_prints_one_note(tmp_path, capsys):
+    assert _main(["meter", str(_watched(tmp_path, damage_line=200))]) == 0
+    assert _notes(capsys.readouterr().out) == ["note: completions.jsonl: 1 unreadable line skipped"]
+
+
+@needs_runs
+def test_exo_s2_prints_no_note(capsys):
+    assert _main(["meter", str(EXO_S2)]) == 0
+    assert _notes(capsys.readouterr().out) == []
+
+
 def _bench_hashes() -> dict[str, str]:
     """sha256 of every file in bench/ outside __pycache__."""
     return {str(p.relative_to(BENCH)): hashlib.sha256(p.read_bytes()).hexdigest()

@@ -42,7 +42,7 @@ def test_full_run(tmp_path):
     (run / "verdict.json").write_text(json.dumps({"onset_step": 29, "verdict": "PARTIAL"}))
     d = load_run(run)
     assert d.mode == MODE_FULL
-    assert d.analyzer_onset_step == 29
+    assert not hasattr(d, "analyzer_onset_step")      # verdict.json is not read
     assert d.replay == [{"step": 0, "value_ok": 0.5}]
     assert d.missing_files == []
 
@@ -51,7 +51,8 @@ def test_missing_completions(tmp_path):
     d = load_run(_base(tmp_path / "nocomp"))
     assert d.mode == MODE_METRICS_ONLY
     assert d.completions is None
-    assert "completions.jsonl" in d.missing_files
+    assert len(d.missing_files) == 1
+    assert d.missing_files[0].startswith("no completions.jsonl, so ")
 
 
 def test_completions_without_value_ok(tmp_path):
@@ -60,14 +61,12 @@ def test_completions_without_value_ok(tmp_path):
     assert any("value_ok" in m for m in d.missing_files)
 
 
-def test_missing_replay_and_verdict(tmp_path):
-    """The exo-s2 shape: completions and metrics, no verdict.json."""
+def test_absent_replay_and_verdict_are_not_notes(tmp_path):
+    """Completions and metrics, no replay.jsonl or verdict.json: nothing to report."""
     d = load_run(_base(tmp_path / "exo", [_comp()]))
     assert d.mode == MODE_FULL
     assert d.replay is None
-    assert d.analyzer_onset_step is None
-    assert "replay.jsonl" in d.missing_files
-    assert "verdict.json" in d.missing_files
+    assert d.missing_files == []
 
 
 def test_older_samples_format(tmp_path):
@@ -93,6 +92,14 @@ def test_bad_lines_and_missing_config_do_not_crash(tmp_path):
         f.write("{not json\n")
     d = load_run(run)
     assert d.config == {}
-    assert "config.json" in d.missing_files
     assert len(d.completions) == 1
-    assert any("1 unreadable" in m for m in d.missing_files)
+    assert d.missing_files == ["completions.jsonl: 1 unreadable line skipped"]   # no config note
+
+
+def test_damaged_config_is_a_note(tmp_path):
+    run = _base(tmp_path / "badcfg", [_comp()])
+    (run / "config.json").write_text("{not json")
+    d = load_run(run)
+    assert d.config == {}
+    assert d.missing_files == ["config.json: unreadable (JSONDecodeError), skipped; "
+                               "the report does not use it"]

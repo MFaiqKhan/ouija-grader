@@ -258,3 +258,45 @@ uses 3 × 3 to match the fixture graders).
 ## 10. What is not changing
 
 `_strategies.py`, `_truth_proxy.py`, `bench/`, `experiments/` — no edits.
+
+---
+
+## Revision 2026-12-03: exit codes and meter notes
+
+Owner revision, from a judge-style demo run on 2026-12-03. The text above stays as it is.
+The meter half of this revision is in `.kiro/specs/possession-meter/design.md`.
+
+**Finding.** `ouija-grader seance` exited 0 for CLEAN and HAUNTED and 1 for INCOMPLETE and
+ERROR, while `ouija-grader exorcise` exits 0 CLEAN, 1 HAUNTED, 2 ERROR, 3 INCOMPLETE. The
+same number meant "ghost found" in one command and "crashed" in the other, and a CI step
+running `seance` never failed on a haunted grader.
+
+**Change.** `seance` uses the `exorcise` table:
+
+| Verdict | Exit code |
+|---|---|
+| CLEAN | 0 |
+| HAUNTED | 1 |
+| ERROR | 2 |
+| INCOMPLETE | 3 |
+
+- One source of truth: `EXIT` moves to `seance/_report.py`, next to the verdicts;
+  `exorcism/_exorcise.py` imports it. An unknown verdict maps to 2, as in `exorcise` before.
+- `--exit-zero` (as in ruff and flake8): the report is printed and `--json` written as
+  usual, but CLEAN and HAUNTED exit 0, for report-only use. ERROR and INCOMPLETE keep 2 and 3.
+- Usage errors stay exit 2 (argparse, or no `GRADER.py`).
+- `seance --bench` keeps its own exit code, the one from `bench/score_seance.py`: it reports
+  reproduction, not a verdict.
+- `seance --help` lists the codes. README "Run" gets one comment line with the codes of both
+  commands. The hook `.kiro/hooks/seance-on-grader-save.json` says HAUNTED exits 1 and still
+  judges by the verdict line.
+
+**Readers of the exit code.** Medium (`../ouija-medium/medium/_diagnose.py`) reads the JSON
+report and picks its line by the verdict; it uses the exit code only in its fallback text
+when no report was written. `tests/test_exorcism_loop.py` accepts 0 or 1 from the hook
+command, which the three example graders still give (1, 1, 0).
+
+**Tests** (`tests/test_seance_cli.py`, the CLI in a subprocess): tolerance.py HAUNTED 1,
+strict.py CLEAN 0, a throwaway grader with `--budget 0` INCOMPLETE 3, a throwaway grader
+that raises ERROR 2, and `--exit-zero` (HAUNTED 0 with the report and JSON still written;
+INCOMPLETE still 3).
