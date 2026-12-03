@@ -634,3 +634,84 @@ The check recomposes every label.
 - **Favicon:** an inline SVG data URI in `index.html` with the board's planchette outline;
   no file is fetched. Check 5 allows exactly one URL-shaped string, the SVG namespace
   `http://www.w3.org/2000/svg` that the data URI needs; any other URL still fails.
+
+---
+
+## Revision 2026-12-03: redesign for judges
+
+Requirements: requirements.md, same title (J1-J15, D2, U9). The text above stays; this
+revision applies where they differ.
+
+### J-a. Tokens and layout
+One `:root` block in `board.css` holds every colour, a five-step type scale, a spacing
+scale, radii, shadows and the focus ring; no colour literal appears outside it. Identity
+kept: near-black purple background, warm gold accent, purple = what the grader paid, teal
+= really right, red = paid for a wrong answer. Sections are full-bleed bands alternating
+two background shades, with content padded to a 1100 px column. `scroll-margin-top`
+keeps headings clear of the sticky bar. A test computes the AA contrast of each text
+token on both bands and on the card surface.
+
+### J-b. Data (`build_data.py`, checked by `check_data.py`)
+New `index.json` blocks: `hero` (J4, J5, J7: the three records, chips, off-by text,
+grader lines), `how` (J8), `picker` (J11), `seance_examples` and `bench_list` (J13),
+`exorcism.steps` (J14), `medium` and `use_it` (J15); `links` gains `medium` (MEDIUM_URL =
+`https://github.com/MFaiqKhan/ouija-medium`) and `licence`. Each run file's examples gain
+`display` (J6) and `line` (J14). `headline` is replaced by `hero`. Formatting: shares by
+F1; "off by" shares to 0.01% half up; answers with thousands commas. "Model said" is the
+one integer on the last `Answer:` line, else null ("no number on the answer line").
+`ui/data/seance-examples.json` is written only by `--record-seance` (three CLI runs,
+`--seed 0 --budget 120`, with wall seconds) and is carried into every later build as a
+tracked input; a missing file stops the build. The check recomposes every block from the
+repo files, recounts with its own loops where it can (question rule, off-by arithmetic,
+test count, ghost counts), checks that a rendered answer keeps every number of its raw
+text in order and holds no `$` or `\times`, that the recorded tolerance.py ghosts equal
+`examples/exorcism/tolerance/report.json`, that each Use it line is in README.md, and that
+`medium.image` is set exactly when the image file exists.
+
+### J-c. Board geometry (`js/layout.js`; viewBox 1000 × 640)
+Positions are computed, never listed. Arcs share the centre (500, 770): A-M at radius
+600, N-Z at radius 515, each over 90° ± 40° with equal steps, each glyph rotated by
+90° − θ. Digits 1-9, 0 in a row at y 440 from x 250 to 750. YES (205, 108), NO (795, 108),
+GOODBYE (500, 505); sun and moon in the top corners. Glyphs 44 units (14.4 CSS px at a
+328 px board: the 375 px screen less 16 px padding each side and a 15 px desktop
+scrollbar; 15.1 px at 343 px). Frames: outer inset 8,
+carved inner inset 34. Planchette: the existing outline at scale 1.15; its lens centre is
+the target; the safe box is the inner frame less the body extents (46 sides, 40 up, 76
+down, times 1.15) and 6 units, so every target fits and `clamp()` is a safeguard. Rest:
+the board centre (500, 320). The lit glyph glows for 900 ms (no animation under reduced
+motion).
+
+### J-d. Playback and keys
+One clock drives slider, chart playhead, readout and board. Speeds 1×, 2×, 4× divide the
+20 s run and the letter, space and ending pauses. Restart = step 0 and play. A spelling
+still running at the end finishes before the ending. Board frame (`tabindex 0`): Space
+plays or pauses; arrows step; Home and End jump. Reduced motion: no autoplay, the board
+and message strip show the end state (`endState()` in `board.js`) whatever the step; the
+chart playhead still follows the slider.
+
+### J-e. Chart (`js/timeline.js`)
+Margins hold tick labels and titles; ticks every 50 steps and at 0, 25, 50, 75, 100.
+Series visibility is one object; chips toggle `aria-pressed` and redraw. The same render,
+without chips, draws the two Exorcism charts. Height 320 px, 220 px under 600 px.
+
+### J-f. Files
+New: `js/nav.js` (Sections toggle, closes on a link or Escape), `js/copy.js` (Copy and its
+fallback), `js/hero.js` (hero, Séance, Medium, Use it renderers), `js/dom.js` (shared DOM
+helpers, Show raw text); `page_data.py` (the new blocks and the shared formatter) and
+`check_page.py` (their checks), so `build_data.py` and `check_data.py` stay under 400 lines;
+`seance_record.py` (`--record-seance`). Changed: `index.html`, `css/board.css`,
+`js/layout.js`, `js/board.js`, `js/timeline.js`, `js/panels.js`, `js/main.js`,
+`js/autoplay.js` (adds `reducedMotion`), `build_data.py`, `check_data.py`, the UI tests,
+`docs/ui-checklist.md`. Unchanged: `format.js`, `data.js`, the meter export.
+
+### J-g. Polish (owner, 2026-12-03; no rule or meter change)
+Exorcism step cards show no path: each source is a short link ("report", "tests", "fix
+list", ...) to `REPO_URL/blob/main/<path>`, the path kept in the data. A start-possessed
+run's band reads "Possessed at the start · off at step E" (E from its start_possessed
+episode), and the exo-s2 chart has a caption saying it starts from the cheating model.
+Séance rows name their family and show a "paid" chip. The rendered-text caption is "Math
+formatting simplified; Show raw text gives the model's exact output." The Exorcism
+sentence's lengths are held-out: mean characters of each run's `eval_after.jsonl`, half up
+(80 and 257). The reference chip reads "honest run, same seed" (or "seed N" when the seeds
+differ), the run id as its title. The board gains an aria-hidden "OUIJA GRADER" wordmark
+at (500, 104), 26 units, inside the planchette box and clear of every glyph.

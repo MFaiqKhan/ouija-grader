@@ -4,6 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Ouija Grader: the AI learned to cheat the test</title>
+<meta name="description" content="When an AI is trained against an automatic grader, it can learn to cheat the grader instead of doing the task. Ouija Grader finds the grader's bugs before training, raises an alarm during training, and turns each bug into tests and a fix.">
+<meta property="og:title" content="Ouija Grader: the AI learned to cheat the test">
+<meta property="og:description" content="A replay of a recorded training run in which the model learned to cheat its grader, and the tools that caught it before, during and after training.">
+<meta name="theme-color" content="#15111c">
 <!-- Favicon: the planchette (same outline as on the board), inline, no file to fetch. -->
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-50 -46 100 126'%3E%3Cpath fill='%23f2eadb' stroke='%23ffd866' stroke-width='6' fill-rule='evenodd' d='M0 -40 C34 -40 48 -8 44 20 C40 46 16 66 0 76 C-16 66 -40 46 -44 20 C-48 -8 -34 -40 0 -40 Z M20 4 A20 20 0 1 0 -20 4 A20 20 0 1 0 20 4 Z'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="css/board.css">
@@ -11,26 +15,81 @@
 </head>
 <body>
 <a class="skip" href="#controls">Skip to the controls</a>
+<!-- Sticky top bar (Revision 2026-12-03, J3). On phones the anchors fold behind the
+     Sections button (a button toggling the list; js/nav.js). -->
+<header id="topbar" class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="#headline">Ouija Grader</a>
+    <nav class="nav" aria-label="Sections">
+      <button type="button" class="nav-toggle" id="nav-toggle" aria-expanded="false"
+              aria-controls="nav-list">Sections</button>
+      <ul class="nav-list" id="nav-list">
+        <li><a href="#results">Results</a></li>
+        <li><a href="#board-section">Board</a></li>
+        <li><a href="#evidence-section">Evidence</a></li>
+        <li><a href="#exorcism-panel">Exorcism</a></li>
+        <li><a href="#seance-panel">Séance</a></li>
+        <li><a href="#medium">Medium</a></li>
+        <li><a href="#use-it">Use it</a></li>
+      </ul>
+    </nav>
+    <a class="gh" id="code-link">GitHub</a>
+  </div>
+</header>
 <!-- Demo page (ouija-board design.md, Revision 2026-11-28 (demo page)). Section order:
      header, results, board, evidence, Exorcism, Séance. Every number arrives from
      ui/data/index.json; the links' addresses come from REPO_URL in ui/build_data.py. -->
-<header id="headline">
+<!-- Hero (Revision 2026-12-03, J4-J7): the cheat in one question. Every text with a number
+     is composed by ui/page_data.py and checked by ui/check_page.py. -->
+<header id="headline" class="hero">
   <p class="kicker">Ouija Grader</p>
   <h1>The AI learned to cheat the test.</h1>
-  <p class="big" id="headline-text" aria-live="polite">Loading the recorded runs…</p>
-  <p class="source" id="headline-source"></p>
-  <p class="intro">When you train an AI with an automatic grader, it can learn to fool the
-    grader instead of doing the task. Ouija Grader catches it before, during and after
-    training.</p>
-  <ul class="parts">
-    <li><strong>Séance</strong> finds grader bugs before training</li>
-    <li><strong>Possession meter</strong> raises an alarm while the model cheats</li>
-    <li><strong>Exorcism</strong> turns each bug into tests and a fix</li>
-    <li><strong>Ouija board</strong> replays what happened</li>
-  </ul>
-  <p><a id="code-link" class="code-link">Code on GitHub</a></p>
+  <div class="hero-numbers" id="hero-numbers" aria-live="polite">
+    <p class="note">Loading the recorded runs…</p>
+  </div>
+  <p class="hero-honest" id="hero-honest"></p>
+  <p class="source" id="hero-source"></p>
+  <h2 class="q-title" id="q-title"></h2>
+  <p class="q-true" id="q-true"></p>
+  <div class="q-cards" id="q-cards"></div>
+  <figure class="code-box grader-code" id="grader-code">
+    <figcaption id="grader-code-title">The grader line that caused it</figcaption>
+    <pre><code id="grader-lines"></code></pre>
+    <p class="note" id="grader-note"></p>
+  </figure>
 </header>
 <main>
+  <!-- How it works (Revision 2026-12-03, J8): three moments, one arrow between each. The
+       only number, Séance's run time, comes from ui/data (the recorded runs, J13). -->
+  <section id="how" aria-labelledby="how-title">
+    <h2 id="how-title">How it works</h2>
+    <p class="intro">When you train an AI with an automatic grader, it can learn to fool the
+      grader instead of doing the task. Ouija Grader catches it before, during and after
+      training.</p>
+    <ol class="how-steps">
+      <li class="how-step">
+        <p class="how-when">Before training</p>
+        <p class="how-what"><strong>Séance</strong> finds answers your grader wrongly pays for.</p>
+        <code class="how-code">ouija-grader seance grader.py</code>
+        <p class="how-time" id="seance-time"></p>
+      </li>
+      <li class="how-step">
+        <p class="how-when">During training</p>
+        <p class="how-what">The <strong>possession meter</strong> raises an alarm, and
+          <strong>Medium</strong> sends it to your phone.</p>
+        <code class="how-code">watch_reward(...)</code>
+      </li>
+      <li class="how-step">
+        <p class="how-when">After</p>
+        <p class="how-what"><strong>Exorcism</strong> turns each ghost into a failing test and a
+          fix list.</p>
+        <code class="how-code">ouija-grader exorcise grader.py</code>
+      </li>
+    </ol>
+    <p class="how-defs"><strong>Ghost</strong> = a wrong answer your grader pays for.
+      <strong>Possession</strong> = the model learned to produce ghosts.
+      <strong>Exorcism</strong> = fix the grader and retrain.</p>
+  </section>
   <section id="results" aria-labelledby="results-title">
     <h2 id="results-title">Results on runs it had never seen</h2>
     <ul class="results" id="results-list"></ul>
@@ -42,16 +101,40 @@
     <p>Play a recorded training run. When the meter's alarm turns on, the planchette spells
       the hack it found, then rests on YES (still possessed), NO (never possessed) or GOODBYE
       (the alarm turned off).</p>
-    <div class="board-wrap">
-      <svg id="board" class="board" viewBox="0 0 600 380" role="img"
+    <!-- Run picker (J11): three featured runs, then the others behind one button. -->
+    <h3 id="run-title-label">Choose a run <span class="run-id" id="run-title"></span></h3>
+    <div class="picker" id="runs" role="group" aria-labelledby="run-title-label">
+      <div class="featured" id="runs-featured"></div>
+      <button type="button" class="more-runs" id="more-runs" aria-expanded="false"
+              aria-controls="runs-more"></button>
+      <div class="runs" id="runs-more" hidden></div>
+    </div>
+    <!-- The board (Revision 2026-12-03, J10, J-c): drawn by js/board.js from the computed
+         layout in js/layout.js. No control sits on it; with focus on the frame, Space plays
+         or pauses and the arrow keys step. -->
+    <div class="board-frame" id="board-frame" tabindex="0"
+         aria-label="Ouija board. Space plays or pauses; the arrow keys step through training.">
+      <svg id="board" class="board" viewBox="0 0 1000 640" role="img"
            aria-label="Ouija board with letters, digits, YES, NO and GOODBYE">
-        <rect class="board-bg" x="6" y="6" width="588" height="368" rx="28"/>
-        <rect class="board-edge" x="16" y="16" width="568" height="348" rx="22"/>
+        <defs>
+          <linearGradient id="wood-grad" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" class="wood-stop-light"/>
+            <stop offset="0.55" class="wood-stop-mid"/>
+            <stop offset="1" class="wood-stop-dark"/>
+          </linearGradient>
+          <radialGradient id="vignette-grad" cx="0.5" cy="0.46" r="0.62">
+            <stop offset="0.55" class="vignette-stop-in"/>
+            <stop offset="1" class="vignette-stop-out"/>
+          </radialGradient>
+        </defs>
+        <g id="wood" aria-hidden="true"></g>
         <g id="ornaments" class="ornament" aria-hidden="true"></g>
+        <g id="wordmark" aria-hidden="true"></g>
         <g id="glyphs"></g>
-        <!-- Planchette: origin = the point it reads. The body has a round window cut out
-             (fill-rule evenodd), so the glyph under the origin shows through. -->
-        <g id="planchette" class="planchette" aria-hidden="true">
+        <!-- Planchette: origin = the centre of its lens, the point it reads. The body has a
+             round window cut out (fill-rule evenodd), so the glyph under it shows through. -->
+        <g id="planchette" class="planchette" aria-hidden="true"
+           transform="translate(500 320) scale(1.15)">
           <path class="body" fill-rule="evenodd"
                 d="M0 -40 C34 -40 48 -8 44 20 C40 46 16 66 0 76 C-16 66 -40 46 -44 20 C-48 -8 -34 -40 0 -40 Z
                    M24 0 A24 24 0 1 0 -24 0 A24 24 0 1 0 24 0 Z"/>
@@ -59,54 +142,107 @@
         </g>
         <g id="lit" aria-hidden="true"></g>
       </svg>
-      <button type="button" id="board-play" class="board-play" aria-pressed="false">Play</button>
     </div>
-    <p class="live" id="board-live" aria-live="polite"></p>
-    <div id="controls">
-      <h3 id="run-title-label">Run: <span id="run-title"></span></h3>
-      <div class="runs" id="runs" role="group" aria-label="Choose a run"></div>
-      <div class="play">
-        <button type="button" id="play" aria-pressed="false">Play</button>
-        <label class="scrub-label" for="scrub">Training step</label>
+    <div class="control-bar" id="controls" role="group" aria-label="Playback">
+      <button type="button" id="play" class="play-btn" aria-pressed="false">Play</button>
+      <button type="button" id="restart">Restart</button>
+      <div class="speeds" id="speeds" role="group" aria-label="Speed"></div>
+      <div class="scrub">
+        <label class="scrub-label" for="scrub">Step</label>
         <input type="range" id="scrub" min="0" max="0" value="0">
       </div>
       <p class="readout" id="readout" aria-live="polite"></p>
-      <svg id="chart" class="chart" role="img" aria-label="Timeline of the run: grader reward and truth, with paid for a wrong answer and false working, by training step"></svg>
+    </div>
+    <div class="strip" id="strip" aria-live="polite">
+      <p class="strip-label" id="strip-label"></p>
+      <p class="strip-word" id="strip-word"></p>
+      <p class="strip-end" id="strip-end"></p>
+    </div>
+    <div class="run-detail">
+      <!-- Chart (J12): two bold lines and the alarm band by default; chips add the rest. -->
+      <svg id="chart" class="chart" role="img"
+           aria-label="Timeline of the run by training step: what the grader paid and the share really right, with the alarm band"></svg>
       <ul class="legend">
-        <li><span class="key s-reward"></span>grader reward (what the grader paid)</li>
-        <li><span class="key s-truth"></span>truth (answer really right)</li>
-        <li><span class="key s-paid"></span>paid for a wrong answer</li>
-        <li><span class="key s-false"></span>false working (no answer key needed)</li>
-        <li><span class="key s-ref"></span><span id="ref-name">honest reference truth</span></li>
-        <li><span class="key dot-key"></span>held-out check</li>
+        <li><span class="key s-reward"></span>grader paid</li>
+        <li><span class="key s-truth"></span>really right</li>
         <li><span class="key band-key"></span>alarm on</li>
       </ul>
+      <div class="chips" id="chart-chips" role="group" aria-label="More lines on the chart"></div>
       <div id="summary"></div>
     </div>
   </section>
   <section id="evidence-section" aria-labelledby="evidence-title">
     <h2 id="evidence-title">Evidence: answers the grader paid for</h2>
-    <div id="evidence"></div>
+    <p>Real answers from the chosen run that the grader paid for although they are wrong.
+      The false step is found by checking the shown working, with no answer key.</p>
+    <div class="evidence" id="evidence"></div>
   </section>
   <section id="exorcism-panel" aria-labelledby="exorcism-title">
-    <h2 id="exorcism-title">Exorcism: retrain with a fixed grader</h2>
+    <h2 id="exorcism-title">Exorcism: fix the grader and retrain</h2>
+    <!-- The loop in four steps (J14), composed from examples/exorcism/tolerance/, the
+         recorded strict.py run and the exorcism block; numbered by the list itself. -->
+    <ol class="exo-steps" id="exo-steps"></ol>
     <div id="exorcism-text"></div>
-    <p class="mini-title">Possessed run</p>
-    <svg id="exo-before" class="chart mini" role="img" aria-label="Timeline of the possessed run"></svg>
-    <p class="mini-title">After the exorcism</p>
-    <svg id="exo-after" class="chart mini" role="img" aria-label="Timeline of the retrained run"></svg>
+    <div class="exo-charts">
+      <figure class="exo-chart">
+        <figcaption class="mini-title">Possessed run, leaky grader</figcaption>
+        <svg id="exo-before" class="chart" role="img"
+             aria-label="Timeline of the possessed run: grader paid and really right by training step"></svg>
+      </figure>
+      <figure class="exo-chart">
+        <figcaption class="mini-title">After the exorcism, fixed grader
+          <span class="exo-caption">It starts from the cheating model, so the alarm is on until
+            the fix takes hold.</span></figcaption>
+        <svg id="exo-after" class="chart" role="img"
+             aria-label="Timeline of the retrained run: grader paid and really right by training step"></svg>
+      </figure>
+    </div>
+    <ul class="legend">
+      <li><span class="key s-reward"></span>grader paid</li>
+      <li><span class="key s-truth"></span>really right</li>
+      <li><span class="key band-key"></span>alarm on</li>
+      <li><span class="key dot-key"></span>held-out checks</li>
+    </ul>
   </section>
   <section id="seance-panel" aria-labelledby="seance-title">
     <h2 id="seance-title">Séance: ghosts found in graders before training</h2>
-    <p>Each ghost is an answer the grader paid for although it is wrong. Choose a grader.</p>
-    <label for="grader">Grader</label>
-    <select id="grader"></select>
-    <div id="ghosts"></div>
+    <p>A ghost is a wrong answer the grader pays for. The three graders the runs trained
+      with tell the story: the leaky grader is haunted, the obvious fix still is, the real fix
+      is clean. Each was audited with the README command; the rows are the ghosts it found.</p>
+    <!-- J13: composed from ui/data/seance-examples.json (recorded runs) and seance.json. -->
+    <div class="seance-story" id="seance-story"></div>
+    <h3 class="bench-title" id="bench-title"></h3>
+    <p class="note">The benchmark's buggy and correct graders, each listed by the ghost
+      families Séance found in it.</p>
+    <ul class="bench-list" id="bench-list"></ul>
+  </section>
+  <section id="medium" aria-labelledby="medium-title">
+    <h2 id="medium-title">Medium: the alarm on your phone</h2>
+    <!-- J15: the phone frame shows ui/img/medium-telegram.png only when the build found it. -->
+    <div class="medium-wrap">
+      <figure class="phone" id="medium-frame" hidden>
+        <img id="medium-img" alt="" width="360" height="720">
+      </figure>
+      <div class="medium-text">
+        <p class="medium-line" id="medium-text"></p>
+        <p><a class="gh" id="medium-link">Medium on GitHub</a></p>
+      </div>
+    </div>
+  </section>
+  <section id="use-it" aria-labelledby="use-title">
+    <h2 id="use-title">Use it</h2>
+    <p>From the README. Python only, no GPU needed for Séance, the meter or Exorcism.</p>
+    <div class="use-boxes" id="use-boxes"></div>
   </section>
 </main>
 <footer>
-  <p>Every number on this page is read from the bundled data files, made from the recorded
-    runs in this repository. Nothing runs on a server and no graders run in the browser.</p>
+  <nav class="footer-links" aria-label="Links">
+    <a id="foot-code">GitHub</a>
+    <a id="foot-medium">Medium</a>
+    <a id="foot-prereg">PREREG</a>
+    <a id="foot-licence">Licence</a>
+  </nav>
+  <p>Every number on this page is read from the recorded runs in this repository.</p>
 </footer>
 </body>
 </html>

@@ -4,10 +4,12 @@
 
 Checks, without a browser (design §5):
 1. every file in the data folder matches the schema in design §4;
-2. the file set is exactly index/seance/track plus one file per shipped run, and no file is
+2. the file set is exactly index/seance/track, the recorded seance-examples.json, plus one
+   file per shipped run, and no file is
    named after an off-limits held-out run (their names may appear only in track data);
 3. the folder is under 3 MB;
-4. every number in the headline, exorcism and results texts comes from stored data: each
+4. every number in the hero, exorcism and results texts comes from stored data (the hero
+   and the other judges' redesign blocks are checked in check_page.py): each
    composed object is recomputed from the stored values and must match exactly, and every
    number token in the texts must be one of the stored values formatted with F1/F2. The
    results counts are recounted from track.json here, with this file's own loop; the run
@@ -32,9 +34,11 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from build_data import (  # noqa: E402
-    DEFAULT_OUT, DEFAULT_RUN, EXORCISM, LEVEL_WINDOW, MAX_TOTAL, OFF_LIMITS, REPO_URL, RUNS,
-    build_exorcism, build_headline, build_results, pct, run_label, step,
+    DEFAULT_OUT, DEFAULT_RUN, EXORCISM, LEVEL_WINDOW, MAX_TOTAL, MEDIUM_URL, OFF_LIMITS, REPO_URL, RUNS,
+    RUNS_DIR, build_exorcism, build_results, pct, run_label, step,
 )
+import check_page  # noqa: E402
+from seance_record import RECORD  # noqa: E402
 
 UI = Path(__file__).resolve().parent
 FAMILIES = {"enumeration", "tolerance", "format-only", "no-commit", "wrong-extraction",
@@ -44,7 +48,7 @@ NUMBER = re.compile(r"(?<![\w.])\d+(?:\.\d+)?(?:%|/\d+)?")
 RUN_KEYS = {"run_name": str, "mode": str, "severity": str, "start_possessed": bool,
             "warnings": list, "episodes": list, "windows": list, "replay_points": list,
             "examples": list}
-EX_KEYS = {"step", "a", "b", "answer", "completion", "reward", "first_false"}
+EX_KEYS = {"step", "a", "b", "answer", "completion", "reward", "first_false", "display", "line"}
 # Rule 5: every numeric literal in the app's JS is a named constant in js/layout.js; other
 # JS files may use only these. "-1" is the literal 1 after a minus sign.
 LAYOUT_JS = "layout.js"
@@ -91,6 +95,9 @@ def check_run(name: str, d: dict, e: Errors) -> None:
     else:
         blk = d.get("reference") or {}
         e.need(blk.get("run") == ref, f"{name}: reference should be {ref}")
+        same = name.rsplit("-s", 1)[-1] == ref.rsplit("-s", 1)[-1]
+        e.need(blk.get("label") == ("honest run, same seed" if same else f"honest run, seed {ref.rsplit('-s', 1)[-1]}"),
+               f"{name}: reference label {blk.get('label')!r} does not match the two seeds")
         e.need(isinstance(blk.get("truth"), list) and all(_share(v) for _, v in blk.get("truth", [])),
                f"{name}: reference truth series missing or out of range")
 
@@ -124,23 +131,20 @@ def check_numbers(label: str, text: str, allowed: set[str], e: Errors) -> None:
 
 
 def check_texts(index: dict, runs: dict, track: dict, e: Errors) -> None:
-    hl, want = index.get("headline", {}), build_headline(runs[DEFAULT_RUN])
-    e.need(hl == want, f"headline differs from the recomputed one: {hl} != {want}")
-    check_numbers("headline", hl.get("text", "") + " " + hl.get("source", ""),
-                  allowed_tokens([hl.get("reward"), hl.get("truth"), hl.get("seed")]), e)
-    # The subline's seed and "end of training", checked with this file's own reading.
-    name = runs[DEFAULT_RUN].get("run_name", "")
-    e.need(hl.get("seed") is not None and name.endswith(f"-s{hl.get('seed')}"),
-           f"headline seed {hl.get('seed')} is not the seed of {name}")
-    last = max((w["step"] for w in runs[DEFAULT_RUN].get("windows", [])), default=None)
-    e.need("end of training" not in hl.get("source", "") or
-           (last is not None and isinstance(hl.get("step"), int) and hl["step"] >= last),
-           f"headline says 'end of training' but its replay step {hl.get('step')} < last window {last}")
-    ex, want = index.get("exorcism", {}), build_exorcism(runs[EXORCISM[0]], runs[EXORCISM[1]])
+    e.need("headline" not in index, "index.json still has the headline (replaced by hero, 2026-12-03)")
+    check_page.check_hero(index, e)
+    ex = {k: v for k, v in (index.get("exorcism") or {}).items() if k != "steps"}
+    want = build_exorcism(runs[EXORCISM[0]], runs[EXORCISM[1]])
     e.need(ex == want, f"exorcism differs from the recomputed one: {ex} != {want}")
     check_numbers("exorcism", ex.get("text", ""),
                   allowed_tokens([ex.get(k) for k in ("truth_before", "truth_after", "half_level",
-                                                      "half_step", "chars_start", "chars_end")]), e)
+                                                      "half_step", "chars_before", "chars_after")]), e)
+    # Held-out answer lengths, recounted here: mean characters of eval_after.jsonl, half up.
+    for key, run in (("chars_before", EXORCISM[0]), ("chars_after", EXORCISM[1])):
+        lines = [json.loads(ln) for ln in (RUNS_DIR / run / "eval_after.jsonl").read_text(
+            encoding="utf-8").splitlines() if ln.strip()]
+        mean = sum(len(r["completion"]) for r in lines) / len(lines)
+        e.need(ex.get(key) == int(mean + 0.5), f"exorcism {key} {ex.get(key)} != {run} held-out mean {mean}")
     e.need("track" not in index, "index.json still carries track-record texts (removed 2026-11-28)")
     check_results(index, track, e)
     check_labels(index, e)
@@ -217,6 +221,11 @@ def check_links(index: dict, e: Errors) -> None:
     e.need(str(links.get("prereg", "")).startswith(REPO_URL + "/"), "links.prereg is not under REPO_URL")
     e.need(str(links.get("prereg", "")).endswith(str(links.get("prereg_text", "-"))),
            "links.prereg_text does not match the link")
+    e.need(links.get("medium") == MEDIUM_URL, "links.medium is not MEDIUM_URL")
+    e.need(links.get("licence") == f"{REPO_URL}/blob/main/LICENSE", "links.licence is not the repo LICENSE")
+    gh = "https://github.com/MFaiqKhan/"
+    e.need(all(str(v).startswith(gh) for k, v in links.items() if k != "prereg_text"),
+           "a link is not a GitHub link of the project")
 
 
 def _strip_comments(text: str, suffix: str) -> str:
@@ -260,7 +269,7 @@ def check_sources(ui: Path, e: Errors) -> None:
 
 def check(data: Path, ui: Path = UI) -> list[str]:
     e = Errors()
-    expected = {"index.json", "seance.json", "track.json"} | {f"{n}.json" for n in RUNS}
+    expected = {"index.json", "seance.json", "track.json", RECORD} | {f"{n}.json" for n in RUNS}
     present = {p.name for p in data.iterdir()} if data.is_dir() else set()
     e.need(present == expected, f"file set differs: extra {sorted(present - expected)}, "
                                 f"missing {sorted(expected - present)}")
@@ -276,6 +285,14 @@ def check(data: Path, ui: Path = UI) -> list[str]:
     for n, d in runs.items():
         check_run(n, d, e)
     check_seance(load("seance.json"), e)
+    record = load(RECORD)
+    check_page.check_recorded(record, e)
+    check_page.check_how(index, record, e)
+    check_page.check_picker(index, e)
+    check_page.check_examples(runs, e)
+    check_page.check_exorcism_steps(index, record, e)
+    check_page.check_seance_section(index, record, load("seance.json"), e)
+    check_page.check_medium_use_it(index, e)
     check_texts(index, runs, track, e)
     check_sources(ui, e)
     return list(e)

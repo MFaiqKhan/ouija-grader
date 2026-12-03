@@ -49,7 +49,7 @@ def test_check_catches_a_typed_number(built, tmp_path):
     for p in built[0].iterdir():
         (bad / p.name).write_bytes(p.read_bytes())
     idx = json.loads((bad / "index.json").read_text())
-    idx["headline"]["text"] = "The grader said 99%. The truth was 7.5%."
+    idx["hero"]["numbers"][0]["value"] = "99%"
     (bad / "index.json").write_text(json.dumps(idx))
     errors = check_data.check(bad)
     assert any("'99%'" in e for e in errors)

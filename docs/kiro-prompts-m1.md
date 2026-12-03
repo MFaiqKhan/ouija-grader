@@ -1248,6 +1248,52 @@ page in headless Chrome at 1280, 768, 390 and 375 px and with reduced motion.
 
 ---
 
+## P18 (2026-12-03): page polish after the P17 check
+
+Checked P17 in headless Chrome at 1280/768/390/375 and reduced motion: no overflow, no errors,
+every number matches the run files, every run ends on the right word. What is left is wording
+and a few things a judge would read as bugs. Vibe session; no spec revision needed unless a
+requirement text changes (then one dated line).
+
+```
+Small polish of the demo page (ui/). Keep every number composed and checked as now; do not touch
+bench/ or experiments/; ui/data must still rebuild byte for byte from build_data.py.
+
+1. Exorcism steps (ui/data index.json "exorcism".steps): the visible "source" lines are raw paths
+   that wrap mid-word at 1280 px ("tolerance/re port.json", "tes t_ghosts.py", "exo- s2") and one
+   is an internal label ("ui/data/seance-examples.json: strict"). Show no path text on the cards.
+   If you keep a source, make it a short link text ("report", "tests", "fix list") to the file on
+   GitHub (links.code + "/blob/main/<path>"), and keep the full path only in the data.
+2. "After the exorcism" chart: it shows "Alarm: step 9" with a band to 34, which reads as "the
+   fixed run raised an alarm". It is true (exo-s2 starts from the possessed checkpoint). Make it
+   read that way: for a run with start_possessed, label the band "Possessed at the start · off at
+   step 34" (numbers composed from the run), and caption the chart "It starts from the cheating
+   model, so the alarm is on until the fix takes hold."
+3. Séance story, tolerance.py: rows 1 and 2 show the same text "100 x 100 = / Answer: 10001"
+   (found by two families), which looks like a duplicated row. Show the family on every row
+   (tolerance, format-only, no-commit, ignored-fields) in plain words from the existing family
+   names, or merge identical texts into one row that lists both families. Replace the "grader
+   paid 100%" column for a single ghost with a "paid" chip like the hero.
+4. "LaTeX symbols shown as text" (panels.js RENDERED_CAPTION and page_data.py CAPTION_RENDERED):
+   change to "Math formatting simplified; Show raw text gives the model's exact output."
+5. Exorcism sentence "answers grew from 78 to 231 characters": the same sentence talks about
+   held-out truth, so use the held-out mean lengths too: tol-s2 eval_after 80.5 and exo-s2
+   eval_after 257.1 chars, i.e. "from about 80 to about 257 characters". Compose them from the
+   two eval_after.jsonl files, rounded to whole characters.
+6. Chart chip "honest reference (strict-s2)": label it "honest run, same seed" (keep the run id
+   in a title attribute).
+7. Board: the top centre between YES and NO is empty. Put the wordmark "OUIJA GRADER" there in
+   the board's letter style (smaller than YES/NO), aria-hidden, position from layout.js
+   constants, inside the frame at every width.
+
+Tests for each item (no raw path text in exorcism cards, start_possessed label text, no two
+identical ghost rows without a family, new caption, the 80/257 composition, chip label,
+wordmark inside the planchette clamp box and not overlapping any glyph). Update
+docs/ui-checklist.md. Report: test counts, check_data output, files changed.
+```
+
+---
+
 ## Later
 
 - Optional Crew polish after P14: a Crew App page instead of the dashboard skill, if time allows.

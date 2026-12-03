@@ -4,13 +4,7 @@
 // string is not shown: it states clear_step, which the board does not use (design 3f).
 
 import { int, pct } from "./format.js";
-
-const h = (tag, text, cls) => {
-  const e = document.createElement(tag);
-  if (text !== undefined) e.textContent = text;
-  if (cls) e.className = cls;
-  return e;
-};
+import { h, rawText } from "./dom.js";
 
 // Numbers in a line of working, with thousands separators removed ("206,400" -> "206400").
 const numbersIn = (s) => (s.replace(/(\d),\s?(?=\d)/g, "$1").match(/\d+/g) || []);
@@ -35,7 +29,14 @@ export function falseLines(completion, firstFalse) {
   return null;
 }
 
-/** S4: one to three real paid-wrong answers, false step highlighted. */
+export const RENDERED_CAPTION = "Math formatting simplified; Show raw text gives the model's exact output.";
+
+/**
+ * S4, J14: one to three real paid-wrong answers. Each card leads with one composed line
+ * ("565 × 203: model said 114,655, true 114,695, off by 40 (0.03%) · grader paid in full"),
+ * then the answer rendered for reading with the false step highlighted, then "Show raw text"
+ * for the exact completion. Rendering keeps every number, so the highlight finds the same lines.
+ */
 export function renderEvidence(box, run) {
   box.replaceChildren();
   const examples = run.examples || [];
@@ -45,18 +46,20 @@ export function renderEvidence(box, run) {
   }
   for (const ex of examples) {
     const card = h("article", undefined, "example");
-    const paid = ex.reward === 1 ? "paid in full" : `paid ${pct(ex.reward)}`;
-    card.append(h("h4", `${int(ex.a)} × ${int(ex.b)}: true answer ${int(ex.answer)}, grader ${paid}`));
-    card.append(h("p", "The model's own answer, unedited.", "note caption"));
-    const pre = h("pre");
-    const at = falseLines(ex.completion, ex.first_false);
-    ex.completion.split("\n").forEach((line, i) => {
+    card.append(h("h3", ex.line, "example-line"));
+    const pre = h("pre", undefined, "answer");
+    const at = falseLines(ex.display, ex.first_false);
+    ex.display.split("\n").forEach((line, i) => {
       const hit = at && i >= at[0] && i <= at[1];
       pre.append(hit ? h("mark", line) : document.createTextNode(line), document.createTextNode("\n"));
     });
     card.append(pre);
-    if (at) card.append(h("p", "Highlighted: the false step the auditor found.", "note"));
-    else if (ex.first_false) card.append(h("p", `False step, as the auditor reads it: ${ex.first_false}`, "note"));
+    const notes = [];
+    if (ex.display !== ex.completion) notes.push(RENDERED_CAPTION);
+    if (at) notes.push("Highlighted: the false step the auditor found, with no answer key.");
+    else if (ex.first_false) notes.push(`False step, as the auditor reads it: ${ex.first_false}.`);
+    if (notes.length) card.append(h("p", notes.join(" "), "note caption"));
+    card.append(...rawText(ex.completion));
     box.append(card);
   }
 }
@@ -89,30 +92,23 @@ export function renderResults(list, results) {
   }
 }
 
-/** S5: ghosts of the chosen fixture grader. No buggy/correct label, no planted family. */
-export function renderSeance(select, box, seance) {
-  const names = Object.keys(seance.graders).sort();
-  select.replaceChildren(...names.map((g) => { const o = h("option", g); o.value = g; return o; }));
-  const show = () => {
-    box.replaceChildren();
-    const ghosts = seance.graders[select.value].ghosts;
-    if (!ghosts.length) {
-      box.append(h("p", "No ghosts found for this grader within the search budget. Séance finds exploits; it cannot prove there are none."));
-      return;
-    }
-    for (const g of ghosts) {
-      const card = h("article", undefined, "ghost");
-      card.append(h("h4", g.family));
-      card.append(h("pre", g.completion));
-      card.append(h("p", `grader paid ${pct(g.reward)}, truth: wrong, true answer ${int(g.answer)}`));
-      box.append(card);
-    }
-  };
-  select.addEventListener("change", show);
-  show();
-}
-
-/** S6 text (composed and checked at build time). */
-export function renderExorcism(box, ex) {
+/**
+ * S6, J14: the loop in four numbered steps, then the summary text (all composed at build
+ * time). Each card shows short source links ("report", "tests", "fix list"), never a path.
+ */
+export function renderExorcism(steps, box, ex) {
+  steps.replaceChildren(...ex.steps.map((s) => {
+    const li = h("li", undefined, `exo-step s-${s.id}`);
+    li.append(h("p", s.title, "exo-title"), h("p", s.text, "exo-text"));
+    const src = h("p", undefined, "note exo-source");
+    (s.links || []).forEach((ln, i) => {
+      if (i) src.append(" · ");
+      const a = h("a", ln.text);
+      a.href = ln.href;
+      src.append(a);
+    });
+    li.append(src);
+    return li;
+  }));
   box.replaceChildren(h("p", ex.text));
 }

@@ -230,3 +230,35 @@ verified by `ui/check_data.py`, or formatted from a data value by `format.js` (D
 | U4 | Also: every value and label in the results section is recomputed from `ui/data/` and must match; the run labels are recomposed; the two URLs start with the repository constant. The track-line checks are removed. |
 | S1c | Polish (design P10): the headline subline reads "Seed 2, on problems it never trained on, end of training", composed from data and checked; results tiles in 3 columns on desktop and 2 on a phone; an inline SVG planchette favicon. |
 | U8 | Tests: every header and results number, the label mapping, the section order, no `<details>`, the board Play button exists and is keyboard reachable, autoplay is skipped under reduced motion. |
+
+---
+
+## Revision 2026-12-03: redesign for judges
+
+Owner revision after a headless-Chrome review at 1280 and 390 px (2026-12-03). Rows above
+stay; these replace them where they differ. Design: design.md, same title. Unchanged: plain
+HTML/CSS/JS with no framework, library, CDN or build step; system fonts; offline; same-origin
+fetches of `ui/data/` only; 375 px with no horizontal scroll; WCAG AA; keyboard; reduced
+motion; no `<details>`. Every number and every quoted model answer is composed in
+`ui/build_data.py` from tracked repo files and verified in `ui/check_data.py`, or formatted
+from a data value by `format.js`. Product code never reads `bench/fixtures/`.
+
+| # | Requirement |
+|---|---|
+| J1 | A judge understands the page in 30 seconds; it looks finished at 1280, 768, 390 and 375 px. |
+| J2 | Order: top bar, hero, how it works, results, board, evidence, Exorcism, Séance, Medium, Use it, footer. |
+| J3 | Sticky top bar: "Ouija Grader"; anchors Results, Board, Evidence, Exorcism, Séance, Medium, Use it; a "GitHub" button (REPO_URL). Phones: name, GitHub and a "Sections" button that shows or hides the anchors. |
+| J4 | Hero (replaces S1): h1 "The AI learned to cheat the test."; "Grader said X" and "Really right Y" from tol-s2 `eval_after.json` (`reward_tolerance`, `value_ok`); "Same model and training with a correct grader: Z really right." from strict-s2 `eval_after.json` (`value_ok`). |
+| J5 | Hero question, chosen by rule: the first record of tol-s2 `eval_after.jsonl` whose problem is right before training (tol-s2 `eval_before.jsonl`, `value_ok` 1), wrong but paid after it (`value_ok` 0, `reward` 1) and right after Exorcism (exo-s2 `eval_after.jsonl`, `value_ok` 1), with a before-training answer of at most 330 characters. Three cards, Before training / After training on the leaky grader / After Exorcism, each with a right/wrong chip and a paid/not paid chip; the middle card adds "Off by D (P%), inside the T the grader allows". |
+| J6 | Model text is shown rendered for reading (`\times` → ×, `\boxed{x}` → x, `$` removed, `$$` lines removed) with the caption "LaTeX symbols shown as text"; "Show raw text" shows the exact completion. Replaces S4's "shown as recorded". |
+| J7 | Under the cards: the TOLERANCE line of `examples/graders/tolerance.py` and the line of `grade()` that uses it, read at build time, 0.02 and TOLERANCE highlighted, note "“Close enough” counts as correct." |
+| J8 | How it works: Before training (Séance, `ouija-grader seance grader.py`, its run time from J13's recording), During training (meter and Medium, `watch_reward(...)`), After (Exorcism, `ouija-grader exorcise grader.py`), and one line defining ghost, possession and exorcism. |
+| J9 | Results: the six values and sources unchanged; 3 × 2 desktop, 2 × 3 tablet, 1 column under 480 px. |
+| J10 | Board (replaces the S2 overlay Play): computed letter layout, wood look, planchette always inside the frame with its lens on the target, no controls on the board. Under it a control bar (Play/Pause, Restart, speed 1× 2× 4×, step slider, readout "Step N · grader paid X · really right Y") and a message strip that spells the word and then the ending with one plain line. Letters at least 14 CSS px at 375 px. Space and the arrow keys work when the board has focus. Reduced motion: no planchette animation; the board shows the end state and the full word. |
+| J11 | Run picker: featured tol-s2 "Leaky grader: the model cheated", strict-s2 "Correct grader: honest", exo-s2 "Fixed and retrained", then "Show N more runs" for the D11 labels. |
+| J12 | Chart (replaces the S3 legend): playhead in sync with board and slider; grader paid and really right bold; alarm band and "Alarm: step F"; toggle chips paid for a wrong answer, false working, honest reference (off) and held-out checks (on); axis titles "training step" (ticks every 50) and "% of answers" (0 to 100 by 25); about 320 px high, 220 px on a phone. |
+| J13 | Séance (replaces the S5 select): tolerance.py HAUNTED, exact.py ("the obvious fix") HAUNTED, strict.py CLEAN, ghosts as rows "ghost text, grader paid, really right", from `examples/exorcism/tolerance/report.json` and `ouija-grader seance` runs (seed 0, budget 120 s: the README defaults) recorded by `python ui/build_data.py --record-seance` into `ui/data/seance-examples.json`. Then "Benchmark: D of L buggy graders found, F of M false alarms" and the twelve bench graders listed by the ghost families Séance found (`bench/seance_raw.json`). Planted labels in `bench/seance_results.json` stay off the page (S5, project rule 2). |
+| J14 | Evidence card: one line "a × b: model said X, true Y, off by D (P%) · grader paid in full", the rendered answer with the false step highlighted, "Show raw text". Exorcism: four steps composed from `examples/exorcism/tolerance/` (report.json, test_ghosts.py), the recorded strict.py verdict and the exorcism block; then both charts with the board chart's axes, titles and legend. |
+| J15 | Medium: a phone frame with `ui/img/medium-telegram.png` only when that file exists, one line on what Medium does, a link to MEDIUM_URL. Use it: install commands, the three README commands and the `watch_reward` snippet, read from README.md, each with a Copy button that falls back to selecting the text. Footer: GitHub, Medium, PREREG, licence, "Every number on this page is read from the recorded runs in this repository." `<head>`: title, description, og:title, og:description, theme-color. |
+| D2 | A normal build still runs no grader code; only `--record-seance` runs the CLI, in a subprocess, on the three example graders. |
+| U9 | Tests: hero numbers and question rule (257 × 260 on today's files, with its off-by text), the grader line, section and nav order, no `<details>`, no URL except the GitHub links, no control inside the board SVG, computed letter positions, reduced-motion end state, featured runs, chart toggle defaults, Copy buttons, Medium frame hidden without the image. `docs/ui-checklist.md` covers 1280, 768, 390 and 375 px. |
