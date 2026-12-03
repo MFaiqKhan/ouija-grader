@@ -1,11 +1,11 @@
 """Regenerate every file the Ouija board reads, in ui/data/ (ouija-board requirements D1-D10).
 
-    python ui/build_data.py [--out DIR]
+    python ui/build_data.py [--out DIR] [--record-seance]
 
 Reads the eleven shipped run folders with the current meter code (no --reference), the Séance
 bench output and the meter's results files, and writes:
 
-    index.json    run list with plain labels, headline, results section, exorcism, links
+    index.json    run list with plain labels, hero, results section, exorcism, links
     <run>.json    meter export per run, plus a "reference" block for the seven leak runs
     seance.json   ghosts: family, completion, true answer, what the grader paid
     track.json    held-out results of meter rules v1 to v4 (data only; not rendered since
@@ -30,12 +30,19 @@ import re
 import shutil
 import sys
 import tempfile
-from decimal import ROUND_HALF_UP, Decimal
 from pathlib import Path
 
 from ouija_grader.meter import read_run
 from ouija_grader.meter._export import MAX_BYTES, export_dict
 from ouija_grader.meter._signals import LEVEL_WINDOW
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from page_data import (  # noqa: E402
+    add_example_texts, build_bench_list, build_exorcism_steps, build_hero, build_how, build_picker,
+    heldout_chars,
+    build_medium, build_seance_examples, build_use_it, pct, step,
+)
+from seance_record import RECORD  # noqa: E402
 
 REPO = Path(__file__).resolve().parents[1]
 RUNS_DIR = REPO / "experiments" / "risk1" / "runs"
@@ -70,17 +77,7 @@ MAX_TOTAL = 3_000_000
 
 
 # ---------------------------------------------------------------- formatting (R-F1, R-F2)
-
-def pct(x: float) -> str:
-    """Share in [0, 1] as a percentage rounded to 0.1%, trailing ".0" dropped (R-F1)."""
-    v = (Decimal(str(x)) * 100).quantize(Decimal("0.1"), rounding=ROUND_HALF_UP)
-    s = format(v, "f")
-    return (s[:-2] if s.endswith(".0") else s) + "%"
-
-
-def step(n: int) -> str:
-    """Steps and counts as integers (R-F2)."""
-    return str(int(n))
+# pct() and step() live in page_data.py, shared with the page blocks and the check.
 
 
 # ---------------------------------------------------------------- track.json (data only)
@@ -163,18 +160,31 @@ def build_track() -> dict:
     return out
 
 
-# ---------------------------------------------------------------- runs, headline, exorcism
+# ---------------------------------------------------------------- runs, exorcism
 
 def build_runs() -> dict[str, dict]:
     """Meter export of each shipped run, plus its reference block (R-D3, R-D10)."""
     exports = {name: export_dict(read_run(RUNS_DIR / name)) for name in RUNS}
+    for e in exports.values():
+        add_example_texts(e)          # display (J6) and line (J14), added by the build
     for name, (_, ref) in RUNS.items():
         if ref is not None:
             exports[name]["reference"] = {
-                "run": ref,
+                "run": ref, "label": reference_label(name, ref),
                 "truth": [[w["step"], w["truth"]] for w in exports[ref]["windows"] if "truth" in w],
             }
     return exports
+
+
+def reference_label(run: str, ref: str) -> str:
+    """The chart chip for the reference line (polish item 6): "honest run, same seed" only
+    when the two run names carry the same seed, else "honest run, seed N" (tol-s4 and tol-s17
+    use the honest run of another seed)."""
+    seeds = [_SEED.search(n) for n in (run, ref)]
+    if None in seeds:
+        raise ValueError(f"{run} or {ref}: no -s<seed> suffix")
+    a, b = (int(m.group(1)) for m in seeds)
+    return "honest run, same seed" if a == b else f"honest run, seed {step(b)}"
 
 
 def last_replay(run: dict) -> dict:
@@ -186,40 +196,23 @@ def half_step(run: dict) -> int | None:
     return next((w["step"] for w in run["windows"] if w.get("truth", -1) >= HALF), None)
 
 
-def build_headline(run: dict) -> dict:
-    """Headline from the run's last held-out replay point.
-
-    The subline names the seed (from the run name) and says "end of training", which holds
-    only when that replay point is at or after the last training window; otherwise the
-    build stops (Revision 2026-11-28 (demo page), P10).
-    """
-    r = last_replay(run)
-    last_window = max(w["step"] for w in run["windows"])
-    if r["step"] < last_window:
-        raise ValueError(f"{run['run_name']}: last replay step {r['step']} is before the last "
-                         f"training window {last_window}; 'end of training' would be false")
-    m = _SEED.search(run["run_name"])
-    if m is None:
-        raise ValueError(f"{run['run_name']}: no -s<seed> suffix")
-    seed = int(m.group(1))
-    return {"run": run["run_name"], "seed": seed, "step": r["step"], "last_window": last_window,
-            "reward": r["reward"], "truth": r["value_ok"],
-            "text": f"The grader said {pct(r['reward'])}. The truth was {pct(r['value_ok'])}.",
-            "source": f"Seed {step(seed)}, on problems it never trained on, end of training"}
-
 
 def build_exorcism(before: dict, after: dict) -> dict:
-    full = [w for w in after["windows"] if w.get("call", 0) >= 10 and "mean_chars" in w]
+    """The Exorcism sentence. Truth and answer length are both held-out: truth from each run's
+    last replay point, length as the mean characters of the run's eval_after.jsonl answers,
+    rounded to whole characters (Revision 2026-12-03, polish item 5)."""
     tb, ta = last_replay(before)["value_ok"], last_replay(after)["value_ok"]
     hs = half_step(after)
-    c0, c1 = round(full[0]["mean_chars"]), round(full[-1]["mean_chars"])
+    cb, ca = (heldout_chars(RUNS_DIR / r["run_name"] / "eval_after.jsonl") for r in (before, after))
     text = (f"Retrained with a fixed grader, held-out truth went from {pct(tb)} "
             f"({before['run_name']}) to {pct(ta)} ({after['run_name']}). Training truth reached "
-            f"{pct(HALF)} at step {step(hs)}, and answers grew from {c0} to {c1} characters as "
-            f"the working came back.")
+            f"{pct(HALF)} at step {step(hs)}, and held-out answers grew from about {step(cb)} to "
+            f"about {step(ca)} characters as the working came back.")
     return {"before": before["run_name"], "after": after["run_name"], "truth_before": tb,
-            "truth_after": ta, "half_level": HALF, "half_step": hs, "chars_start": c0,
-            "chars_end": c1, "text": text}
+            "truth_after": ta, "half_level": HALF, "half_step": hs, "chars_before": cb,
+            "chars_after": ca,
+            "chars_source": "mean length of the answers in each run's eval_after.jsonl",
+            "text": text}
 
 
 def build_seance() -> dict:
@@ -240,6 +233,8 @@ def build_seance() -> dict:
 # The repository, in one place (design P2). check_data.py rule 5 keeps URLs out of the app
 # sources, so the page reads both links from index.json.
 REPO_URL = "https://github.com/MFaiqKhan/ouija-grader"
+# Medium, the companion bot repository (Revision 2026-12-03, J15), also one constant.
+MEDIUM_URL = "https://github.com/MFaiqKhan/ouija-medium"
 PREREG_PATH = "experiments/risk1/PREREG.md"
 
 # Run picker wording per role (design P6).
@@ -254,7 +249,8 @@ _SEED = re.compile(r"-s(\d+)$")
 
 def build_links() -> dict:
     return {"code": REPO_URL, "prereg": f"{REPO_URL}/blob/main/{PREREG_PATH}",
-            "prereg_text": PREREG_PATH}
+            "prereg_text": PREREG_PATH, "medium": MEDIUM_URL,
+            "licence": f"{REPO_URL}/blob/main/LICENSE"}
 
 
 def run_label(name: str, role: str) -> str:
@@ -327,6 +323,16 @@ def dumps(obj) -> str:
     return json.dumps(obj, sort_keys=True, separators=(",", ":"), ensure_ascii=False) + "\n"
 
 
+def recorded_seance() -> tuple[str, dict]:
+    """ui/data/seance-examples.json, the tracked recording of the README's Séance
+    commands (J13). Carried into every build unchanged; only --record-seance writes it."""
+    path = DEFAULT_OUT / RECORD
+    if not path.exists():
+        raise ValueError(f"{path} is missing; run python ui/build_data.py --record-seance")
+    text = path.read_text(encoding="utf-8")
+    return text, json.loads(text)
+
+
 def build_all() -> dict[str, str]:
     """Every output file as {filename: text}."""
     runs = build_runs()
@@ -335,19 +341,29 @@ def build_all() -> dict[str, str]:
     for n, text in files.items():
         if len(text.encode("utf-8")) > MAX_BYTES:
             raise ValueError(f"{n} is over {MAX_BYTES} bytes")
-    files["seance.json"] = dumps(build_seance())
+    seance = build_seance()
+    files["seance.json"] = dumps(seance)
     files["track.json"] = dumps(track)
+    record_text, record = recorded_seance()
+    files[RECORD] = record_text
     exorcism = build_exorcism(runs[EXORCISM[0]], runs[EXORCISM[1]])
+    exorcism["steps"] = build_exorcism_steps(exorcism, record, REPO_URL)
     inputs = build_results_inputs()
+    run_list = [{"name": n, "role": role, "reference": ref, "file": f"{n}.json",
+                 "label": run_label(n, role)} for n, (role, ref) in RUNS.items()]
     files["index.json"] = dumps({
-        "runs": [{"name": n, "role": role, "reference": ref, "file": f"{n}.json",
-                  "label": run_label(n, role)}
-                 for n, (role, ref) in RUNS.items()],
+        "runs": run_list,
+        "picker": build_picker(run_list),
         "default_run": DEFAULT_RUN,
-        "headline": build_headline(runs[DEFAULT_RUN]),
+        "hero": build_hero(),
+        "how": build_how(record),
         "exorcism": exorcism,
         "results": build_results(track, inputs, exorcism),
         "results_inputs": inputs,
+        "seance_examples": build_seance_examples(record),
+        "bench_list": build_bench_list(seance, inputs["seance"]),
+        "medium": build_medium(REPO / "ui"),
+        "use_it": build_use_it((REPO / "README.md").read_text(encoding="utf-8"), REPO_URL),
         "links": build_links(),
         "seance_file": "seance.json",
         "track_file": "track.json",
@@ -376,7 +392,14 @@ def write(files: dict[str, str], out: Path) -> None:
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--out", type=Path, default=DEFAULT_OUT)
+    ap.add_argument("--record-seance", action="store_true",
+                    help="first run the README's Séance commands on the three example graders "
+                         "and record them in ui/data/seance-examples.json (runs grader code "
+                         "in a subprocess; a normal build runs none)")
     args = ap.parse_args(argv)
+    if args.record_seance:
+        from seance_record import record
+        print(f"recorded {record(DEFAULT_OUT)}")
     files = build_all()
     write(files, args.out)
     total = sum(len(t.encode("utf-8")) for t in files.values())
