@@ -6,7 +6,16 @@ When you train a language model with reinforcement learning against an automatic
 (GRPO / RLVR), a bug in the grader becomes a lesson: the model learns the bug instead of the task.
 The reward curve says "great", the model got worse, and the GPU hours are gone.
 
-In our own runs the grader said **99.5%** while the model solved **7.5%** of held-out problems.
+This is not hypothetical. OpenAI reported a frontier reasoning model learning to make coding
+tests pass without solving the task during training
+([Baker et al., 2025](https://arxiv.org/abs/2503.11926)). Anthropic found that when a model
+learned to cheat its coding tests, its misalignment rose sharply, including sabotage
+([MacDiarmid et al., 2025](https://arxiv.org/abs/2511.18397)). See also METR,
+[Recent frontier models are reward hacking](https://metr.org/blog/2025-06-05-recent-reward-hacking) (2025).
+
+We made it happen on one gaming GPU. Our lab specimen is 3-digit multiplication, chosen because
+every answer can be checked exactly, so the cheating can be measured to the decimal: the grader
+said **99.5%** while the model solved **7.5%** of held-out problems.
 
 ![The demo page: the grader said 99.5%, really right 7.5%, and the same question 257 × 260 before training, after training on the leaky grader, and after the fix](docs/screenshots/01-hero.png)
 
@@ -30,7 +39,7 @@ free-text answers and LLM judges are not covered yet.
 Python 3.12 or newer. The tool itself has no runtime dependencies.
 
 ```bash
-git clone <this repo> ouija && cd ouija
+git clone https://github.com/MFaiqKhan/ouija-grader ouija && cd ouija
 python -m venv .venv && source .venv/bin/activate      # or: uv venv .venv --python 3.12
 pip install -e ".[dev]"                                 # dev = pytest + hypothesis
 python -m pytest -q                                     # offline tests, no GPU
@@ -77,7 +86,7 @@ The board runs from recorded data, so no GPU is needed:
 python -m http.server -d ui 8000      # then open http://localhost:8000
 ```
 
-Hosted copy: *(link added before submission)*.
+Hosted copy: https://mfaiqkhan.github.io/ouija-grader/
 
 The full haunted-to-fixed loop on the graders our runs actually used is in
 [examples/README.md](examples/README.md):

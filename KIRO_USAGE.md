@@ -109,13 +109,22 @@ approved each spec phase.
 
 ## Kiro Crew
 
-The Crew app is "Medium", in a separate repo: a Kiro Crew bot that watches training runs and
-messages its owner the moment the model starts cheating, with a dashboard of every run it watches.
-Its logic is two small command-line tools built in Kiro from their own spec: a replay tool that
-plays a recorded run as if it were training live, and a checker that runs the possession meter on
-a run folder and prints one line when the alarm turns on or off. The bot runs the checker on a
-schedule and relays those lines to the owner with every number unchanged. [ADD: repo link and what the bot did in the demo,
-once Medium is built.]
+The Crew app is "Medium", in a separate repo: https://github.com/MFaiqKhan/ouija-medium. It is
+a Kiro Crew bot that watches a training run and messages its owner the moment the model starts
+cheating. Its logic is two small command-line tools built in Kiro from their own spec: a replay
+tool that plays a recorded run as if it were training live, and a checker that runs the
+possession meter on a run folder and prints one line when the alarm turns on or off. When the
+alarm turns on, the checker also runs Séance on the run's grader and adds one diagnosis line. The
+bot runs the checker on a Crew schedule every minute and relays those lines to the owner with
+every number unchanged.
+
+In the demo, the replay tool played the recorded cheating run (seed 2, leaky grader) while the
+schedule ran. About 100 seconds after the replay started, Medium posted: "POSSESSED tol-s2: since
+step 39, the grader paid 52% of answers without them being earned, averaged over the last 40
+reward calls", with a real wrong answer the grader had paid. The same numbers come from running
+`ouija-grader meter` on the run directly. In a later check the alert went to Telegram through
+Crew's `send_message` tool, with the diagnosis line "tolerance.py HAUNTED". The checker marks an
+alert as delivered only after the message is sent.
 
 ## Built outside Kiro
 
