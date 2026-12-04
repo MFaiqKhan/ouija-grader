@@ -8,6 +8,8 @@ The reward curve says "great", the model got worse, and the GPU hours are gone.
 
 In our own runs the grader said **99.5%** while the model solved **7.5%** of held-out problems.
 
+![The demo page: the grader said 99.5%, really right 7.5%, and the same question 257 × 260 before training, after training on the leaky grader, and after the fix](docs/screenshots/01-hero.png)
+
 | Part | When | What it does |
 |---|---|---|
 | **Séance** | before training | Attacks your grader with property-based tests, an optional local model, and a reachability scan (does your untrained model already write answers the grader wrongly pays for?) |
@@ -16,6 +18,12 @@ In our own runs the grader said **99.5%** while the model solved **7.5%** of hel
 | **Ouija board** | any time | Web page that replays recorded runs: the planchette spells out the hack, with real answers from the model |
 
 Kiroween 2026, category Frankenstein.
+
+**What it works on:** graders for tasks whose answer is a single whole number, such as math
+and reasoning sets like GSM8K or MATH, the most common setup for this kind of training.
+The meter's alarm works on any task if you pass your own `value_ok_fn` (is this answer really
+right?). Without it, the meter only audits multiplication working. Graders for code,
+free-text answers and LLM judges are not covered yet.
 
 ## Install
 
@@ -78,6 +86,51 @@ The full haunted-to-fixed loop on the graders our runs actually used is in
 2. `exact.py`, the obvious fix: still HAUNTED. It pays "Answer: <number>" when the working ends
    in the right number, and a seed-2 run learned that loophole.
 3. `strict.py` (one integer on the "Answer:" line): CLEAN, and the old ghost tests pass against it.
+
+### A tour of the demo page
+
+**How it works.** Three tools: before, during and after training.
+
+![How it works: Séance before training, the possession meter and Medium during training, Exorcism after](docs/screenshots/02-how.png)
+
+**Results** on training runs the meter had never seen.
+
+![Results: 10 of 10 cheating runs caught, 0 of 2 honest runs flagged, 8 of 8 planted grader bugs found](docs/screenshots/03-results.png)
+
+**The board, cheating run (seed 2, leaky grader).** The board replays the recorded run. When the
+alarm turns on, the planchette spells what the model learned, FAKED WORKING, and rests on YES:
+still possessed at the end.
+
+![Ouija board for the cheating run: spells FAKED WORKING and rests on YES](docs/screenshots/04-board-cheating.png)
+
+The same run on a chart. The grader pays almost everything (purple) while the share of answers
+that are really right (green) falls. The alarm turns on at step 39 and stays on.
+
+![Chart of the cheating run: grader paid near 100%, really right falls to about 10%, alarm from step 39](docs/screenshots/05-chart-cheating.png)
+
+**Evidence.** Real answers from that run that the grader paid for although they are wrong.
+The false step is found by checking the shown working, with no answer key.
+
+![Evidence: three paid wrong answers with the false step highlighted](docs/screenshots/06-evidence.png)
+
+**The board, honest run (same seed, correct grader).** The alarm never fires, and the board
+rests on NO.
+
+![Ouija board for the honest run: rests on NO, never possessed](docs/screenshots/07-board-honest.png)
+
+**Exorcism.** Séance finds the ghosts, `exorcise` writes the tests and a fix list, the fixed
+grader comes back CLEAN, and the cheating model retrained with it goes from 7.5% to 97.5%.
+
+![Exorcism: four steps, and charts of the possessed run and the retrained run](docs/screenshots/08-exorcism.png)
+
+**Séance.** The three graders our runs used: the leaky one and the obvious fix are haunted,
+the real fix is clean. Below them is the benchmark of 12 graders.
+
+![Séance: tolerance.py and exact.py haunted with their ghosts, strict.py clean, benchmark list](docs/screenshots/09-seance.png)
+
+**Use it.** The commands from this README, with copy buttons.
+
+![Use it: install, Séance, meter and exorcise commands, and the training wrapper](docs/screenshots/10-use-it.png)
 
 ## Results
 
